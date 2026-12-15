@@ -1,0 +1,108 @@
+/** 全局布局：顶部导航（渐变 header + 搜索） + 内容出口 */
+import { useEffect, useState, type FormEvent } from 'react'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { MagnifyingGlassIcon, UserCircleIcon } from '@phosphor-icons/react'
+import { useAuthStore } from '@/store/auth'
+import { authEntryPath } from '@/api/token'
+
+export function AppLayout() {
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
+  const user = useAuthStore((s) => s.user)
+  // 手机端 dashboard 二级页（个人中心内的页面）用页面自身的顶部返回栏，隐藏站点 header
+  const isDashboardSub = /^\/dashboard\/.+/.test(pathname)
+  const [keyword, setKeyword] = useState('')
+  // 滚动后给 header 实体背景，避免内容穿透、提升可读性
+  const [scrolled, setScrolled] = useState(false)
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 20)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+
+  const onSearch = (e: FormEvent) => {
+    e.preventDefault()
+    const q = keyword.trim()
+    navigate(q ? `/?q=${encodeURIComponent(q)}` : '/')
+  }
+
+  const navClass = ({ isActive }: { isActive: boolean }) =>
+    `text-lg font-semibold transition-colors ${
+      isActive
+        ? 'text-accent'
+        : 'text-muted hover:text-ink'
+    }`
+
+  return (
+    <div className="min-h-screen">
+      <header
+        className={`fixed inset-x-0 top-0 z-50 h-16 border-b transition-[border-color] duration-300 lg:h-18 ${
+          scrolled ? 'border-line' : 'border-transparent'
+        } ${isDashboardSub ? 'max-lg:hidden' : ''}`}
+      >
+        {/* 渐变层常驻；实体层用 opacity 淡入，避免背景类型切换时的透明闪帧 */}
+        <div className="absolute inset-0 bg-linear-to-b from-black/80 to-transparent" />
+        <div
+          className={`absolute inset-0 bg-bg/95 shadow-lg shadow-black/20 backdrop-blur-md transition-opacity duration-300 ${
+            scrolled ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
+        <div className="relative flex h-full items-center justify-between gap-3 px-[5vw] sm:gap-10">
+          <div className="flex min-w-0 items-center gap-10">
+            <Link to="/" className="shrink-0 text-xl font-bold tracking-wide sm:text-2xl">
+              Drama<span className="text-accent">Pass</span>
+            </Link>
+            <nav className="flex gap-7 max-sm:hidden">
+              <NavLink to="/" end className={navClass}>
+                首页
+              </NavLink>
+              <NavLink to="/dashboard/history" className={navClass}>
+                我的追剧
+              </NavLink>
+            </nav>
+          </div>
+          {/* 右侧组：搜索框 + 头像，PC 端靠右紧邻；手机端搜索框仍占满剩余宽度 */}
+          <div className="flex min-w-0 items-center gap-3 sm:gap-6">
+            <form
+              className="flex h-11 w-[min(320px,30vw)] min-w-0 shrink items-center rounded-full border border-white/40 bg-white/10 py-0 pl-4 pr-1.5 transition-colors hover:border-white/60 hover:bg-white/15 focus-within:border-white/70 focus-within:bg-white/20 max-md:w-[40vw] max-sm:w-auto max-sm:flex-1 max-sm:pl-3"
+              onSubmit={onSearch}
+              role="search"
+            >
+              <input
+                className="min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-white/60"
+                placeholder="搜索短剧..."
+                aria-label="搜索短剧"
+                value={keyword}
+                onChange={(e) => setKeyword(e.target.value)}
+              />
+              <button
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white transition-colors hover:bg-white/15"
+                type="submit"
+                aria-label="搜索"
+              >
+                <MagnifyingGlassIcon size={20} weight="bold" aria-hidden="true" />
+              </button>
+            </form>
+            {/* 个人中心入口：所有屏宽统一用头像；未登录进登录页并记住来源 */}
+            <Link
+              to={isAuthenticated ? '/dashboard' : authEntryPath()}
+              state={isAuthenticated ? undefined : { from: pathname }}
+              aria-label={isAuthenticated ? '个人中心' : '登录'}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-[#ff8fa8] to-accent text-sm font-bold text-white transition-transform can-hover:hover:scale-105"
+            >
+              {isAuthenticated && user
+                ? user.username.slice(0, 1).toUpperCase()
+                : <UserCircleIcon size={22} weight="fill" aria-hidden="true" />}
+            </Link>
+          </div>
+        </div>
+      </header>
+      <main className={`min-h-screen ${isDashboardSub ? 'pt-0 lg:pt-18' : 'pt-16 lg:pt-18'}`}>
+        <Outlet />
+      </main>
+    </div>
+  )
+}

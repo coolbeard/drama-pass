@@ -1,0 +1,21 @@
+/**
+ * 认证接口：对齐后端 /api/auth/* 与 /api/user/me。
+ * 登录/注册成功后由上层写 Token；Token 刷新由 axios 拦截器统一处理，不在此暴露给业务组件。
+ */
+import { httpClient } from '@/api/client'
+import { tokenStore } from '@/api/token'
+import type { AuthResult, Credentials, LogoutResult } from '@/types'
+
+export const authApi = {
+  register: (payload: Credentials): Promise<AuthResult> =>
+    httpClient.post('/auth/register', payload),
+
+  login: (payload: Credentials): Promise<AuthResult> =>
+    httpClient.post('/auth/login', payload),
+
+  logout: (): Promise<LogoutResult> => httpClient.post('/auth/logout'),
+
+  getMe: (): Promise<{ user: AuthResult['user'] }> => httpClient.get('/user/me'),
+}
+
+export { tokenStore }

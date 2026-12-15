@@ -1,0 +1,532 @@
+/**
+ * 播放页（布局参考 flextv.cc）：左侧播放器 + 叠层上下集按钮，右侧标题/简介/选集
+ * 选集规则：URL 指定了就播那集；否则有观看进度接着播，没进度从第 1 集开始
+ */
+import { useEffect, useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
+import {
+  CaretDownIcon,
+  CaretUpIcon,
+  HeartIcon,
+  ListIcon,
+  LockKeyIcon,
+  SkipForwardIcon,
+  XIcon,
+} from '@phosphor-icons/react'
+import { HlsPlayer } from '@/components/player/HlsPlayer'
+import { useAuthStore } from '@/store/auth'
+import { authEntryPath } from '@/api/token'
+import {
+  useIsFavorite,
+  useProgress,
+  useSaveProgress,
+  useToggleFavorite,
+  useVideoDetail,
+} from '@/hooks/useDramas'
+
+export function WatchPage() {
+  const { dramaId = '', episodeParam } = useParams()
+  const navigate = useNavigate()
+  // 返回：有站内上一页就退回，直接打开详情链接（无历史）则回首页
+  const handleBack = () => {
+    const idx = (window.history.state as { idx?: number } | null)?.idx
+    if (idx && idx > 0) {
+      navigate(-1)
+    } else {
+      navigate('/', { replace: true })
+    }
+  }
+  const [descExpanded, setDescExpanded] = useState(false)
+  // 手机端选集抽屉：开关 + 当前 tab（选集 / 简介）
+  const [drawerOpen, setDrawerOpen] = useState(false)
+  const [drawerTab, setDrawerTab] = useState<'episodes' | 'desc'>('episodes')
+  // 付费集点击后弹出的会员占位弹窗（支付流程尚未接入）
+  const [memberModal, setMemberModal] = useState<number | null>(null)
+  // 未登录点收藏时弹出的登录提示
+  const [loginHint, setLoginHint] = useState(false)
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
+  const videoId = Number(dramaId)
+  const { data: detail, isLoading } = useVideoDetail(videoId)
+  const { data: progress } = useProgress(videoId)
+  const { mutate: saveProgress } = useSaveProgress(videoId)
+  const { data: isFavorite } = useIsFavorite(videoId)
+  const { mutate: toggleFavorite } = useToggleFavorite()
+
+  const episodes = detail?.episodes ?? []
+  const freeEpisodes = episodes.filter((e) => e.isFree)
+  const lastFreeEpisode = freeEpisodes[freeEpisodes.length - 1]?.episodeNumber
+  // 续播进度若落在付费集，回退到最后一集免费集；URL 显式指定则保留（由解锁提示页处理）
+  const savedEpisode = progress?.episodeNumber
+  const resumeEpisode =
+    savedEpisode && !episodes.find((e) => e.episodeNumber === savedEpisode)?.isFree
+      ? lastFreeEpisode
+      : savedEpisode
+  // 目标集数：URL 参数 > 本地进度 > 第一集
+  const targetEpisode =
+    (episodeParam ? Number(episodeParam) : undefined) ??
+    resumeEpisode ??
+    episodes[0]?.episodeNumber
+
+  // 首次进入（无集数参数）把真实集数写回地址栏，方便刷新/分享定位
+  useEffect(() => {
+    if (detail && !episodeParam && targetEpisode) {
+      navigate(`/watch/${videoId}/${targetEpisode}`, { replace: true })
+    }
+  }, [detail, episodeParam, targetEpisode, videoId, navigate])
+
+  // 换剧时收起简介
+  useEffect(() => setDescExpanded(false), [videoId])
+
+  const centerBox = (msg: string) => (
+    <div className="mx-auto max-w-300 px-6 py-10">
+      <p className="py-12 text-center text-muted">{msg}</p>
+    </div>
+  )
+
+  if (isLoading) return centerBox('加载中...')
+  if (!detail) return centerBox('剧集不存在')
+
+  const episode = episodes.find((e) => e.episodeNumber === targetEpisode)
+  if (!episode) return centerBox('分集不存在')
+  if (!episode.url) return centerBox('该集暂无播放资源')
+
+  const currentIdx = episodes.findIndex((e) => e.episodeNumber === episode.episodeNumber)
+  const prev = episodes[currentIdx - 1]
+  const next = episodes[currentIdx + 1]
+  // 切集用 replace：不新增历史记录，返回时直接回到进入播放页前的那个页面
+  // 付费集仍可点击：列表 / 上下集 / 下一集统一弹会员提示，不跳转
+  const goEpisode = (n?: number) => {
+    if (!n) return
+    const target = episodes.find((e) => e.episodeNumber === n)
+    if (!target) return
+    if (!target.isFree) {
+      setMemberModal(n)
+      return
+    }
+    navigate(`/watch/${videoId}/${n}`, { replace: true })
+    setDrawerOpen(false)
+  }
+
+  // 收藏 / 取消收藏（后端同步，未登录弹提示去登录）
+  const handleToggleFavorite = () => {
+    if (!detail) return
+    if (!isAuthenticated) {
+      setLoginHint(true)
+      return
+    }
+    toggleFavorite({
+      videoId,
+      title: detail.title,
+      cover: detail.cover,
+      episodeCount: detail.totalEpisodes,
+      favorited: isFavorite,
+    })
+  }
+
+  // 直接打开付费集地址：显示会员提示，不初始化播放器
+  if (!episode.isFree) {
+    const firstFree = freeEpisodes[0]?.episodeNumber
+    return (
+      <div className="relative mx-auto flex h-dvh max-w-480 flex-col items-center justify-center gap-4 bg-black px-6 text-center">
+        <span className="flex h-16 w-16 items-center justify-center rounded-full bg-white/10 text-accent">
+          <LockKeyIcon size={30} weight="fill" aria-hidden="true" />
+        </span>
+        <h1 className="text-xl font-semibold text-ink">
+          第 {episode.episodeNumber} 集需要开通会员
+        </h1>
+        <p className="max-w-sm text-sm text-muted">开通会员后可观看全部剧集。</p>
+        <div className="mt-2 flex flex-wrap justify-center gap-3">
+          <button
+            onClick={() => navigate('/dashboard/subscribe')}
+            className="rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-black transition-opacity hover:opacity-90"
+          >
+            开通会员
+          </button>
+          {firstFree && (
+            <button
+              onClick={() => goEpisode(firstFree)}
+              className="rounded-lg bg-white/10 px-5 py-2.5 text-sm text-ink transition-colors hover:bg-white/15"
+            >
+              从第 {firstFree} 集开始看
+            </button>
+          )}
+        </div>
+      </div>
+    )
+  }
+
+  // 会员占位弹窗：点击付费集时弹出，关闭后继续看当前集
+  const memberModalNode = memberModal ? (
+    <div
+      className="fixed inset-0 z-300 flex items-center justify-center bg-black/70 px-6 backdrop-blur-sm"
+      onClick={() => setMemberModal(null)}
+    >
+      <div
+        className="w-full max-w-xs rounded-2xl border border-line bg-surface p-6 text-center shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-accent/15 text-accent">
+          <LockKeyIcon size={28} weight="fill" aria-hidden="true" />
+        </span>
+        <h2 className="mt-4 text-base font-semibold text-ink">该集需要开通会员</h2>
+        <p className="mt-2 text-sm text-muted">第 {memberModal} 集开通会员后可观看</p>
+        <div className="mt-5 flex gap-3">
+          <button
+            onClick={() => setMemberModal(null)}
+            className="flex-1 rounded-lg bg-white/10 py-2.5 text-sm text-ink transition-colors hover:bg-white/15"
+          >
+            暂不开通
+          </button>
+          <button
+            onClick={() => navigate('/dashboard/subscribe')}
+            className="flex-1 rounded-lg bg-accent py-2.5 text-sm font-semibold text-black transition-opacity hover:opacity-90"
+          >
+            立即开通
+          </button>
+        </div>
+      </div>
+    </div>
+  ) : null
+
+  // 未登录收藏提示：确认后跳登录/注册页并记住来源，登录回来可继续收藏
+  const loginHintNode = loginHint ? (
+    <div
+      className="fixed inset-0 z-300 flex items-center justify-center bg-black/70 px-6 backdrop-blur-sm"
+      onClick={() => setLoginHint(false)}
+    >
+      <div
+        className="w-full max-w-xs rounded-2xl border border-line bg-surface p-6 text-center shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-accent/15 text-accent">
+          <HeartIcon size={28} weight="fill" aria-hidden="true" />
+        </span>
+        <h2 className="mt-4 text-base font-semibold text-ink">登录后即可收藏</h2>
+        <p className="mt-2 text-sm text-muted">收藏的短剧会同步到你的账号，随时接着看。</p>
+        <div className="mt-5 flex gap-3">
+          <button
+            onClick={() => setLoginHint(false)}
+            className="flex-1 rounded-lg bg-white/10 py-2.5 text-sm text-ink transition-colors hover:bg-white/15"
+          >
+            暂不登录
+          </button>
+          <button
+            onClick={() => {
+              setLoginHint(false)
+              navigate(authEntryPath(), {
+                state: { from: `/watch/${videoId}${episodeParam ? `/${episodeParam}` : ''}` },
+              })
+            }}
+            className="flex-1 rounded-lg bg-accent py-2.5 text-sm font-semibold text-black transition-opacity hover:opacity-90"
+          >
+            去登录
+          </button>
+        </div>
+      </div>
+    </div>
+  ) : null
+
+  // 选集网格（PC 右栏 / 手机抽屉共用）：选中项高亮
+  const episodeGrid = (cols: string) => (
+    <div className={`grid ${cols} gap-2`}>
+      {episodes.map((ep) => {
+        const active = ep.episodeNumber === episode.episodeNumber
+        const locked = !ep.isFree
+        return (
+          <button
+            key={ep.episodeNumber}
+            onClick={() => goEpisode(ep.episodeNumber)}
+            title={locked ? `第 ${ep.episodeNumber} 集 · 开通会员后可观看` : ep.title}
+            aria-label={locked ? `第 ${ep.episodeNumber} 集，需要开通会员` : undefined}
+            className={`relative flex h-11 items-center justify-center rounded-lg text-sm transition-colors ${
+              active
+                ? 'border border-accent bg-accent/10 font-semibold text-accent'
+                : 'bg-white/5 text-ink hover:bg-white/10'
+            }`}
+          >
+            {ep.episodeNumber}
+            {locked && (
+              <LockKeyIcon
+                size={11}
+                weight="fill"
+                aria-hidden="true"
+                className={`absolute right-1 top-1 ${active ? 'text-accent' : 'text-accent/80'}`}
+              />
+            )}
+          </button>
+        )
+      })}
+    </div>
+  )
+
+  // 剧情简介（PC 右栏 / 手机抽屉共用）：3 行截断 + 展开/收起
+  const descBlock = () => (
+    <>
+      <p
+        className={`text-justify text-sm leading-5.5 text-muted ${
+          descExpanded ? '' : 'line-clamp-3'
+        }`}
+      >
+        {detail.description || '暂无简介'}
+      </p>
+      {detail.description && (
+        <button
+          className="mt-1 text-xs text-muted transition-colors hover:text-accent"
+          onClick={() => setDescExpanded((v) => !v)}
+        >
+          {descExpanded ? '收起 ▲' : '展开 ▼'}
+        </button>
+      )}
+    </>
+  )
+
+  // 上下集按钮：右侧成一组、一上一下（上一集在上，下一集在下），仅 PC 显示
+  const navBtn = (dir: 'prev' | 'next', target?: number) => (
+    <button
+      onClick={() => goEpisode(target)}
+      disabled={!target}
+      className="group pointer-events-auto relative flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white shadow-lg shadow-black/40 backdrop-blur-md transition-all hover:bg-white/20 disabled:pointer-events-none disabled:opacity-25"
+      aria-label={dir === 'prev' ? '上一集' : '下一集'}
+    >
+      {dir === 'prev' ? (
+        <CaretUpIcon size={20} weight="bold" aria-hidden="true" />
+      ) : (
+        <CaretDownIcon size={20} weight="bold" aria-hidden="true" />
+      )}
+      <span className="pointer-events-none absolute right-12 top-1/2 -translate-y-1/2 whitespace-nowrap rounded-md bg-[#1a1a1a] px-3 py-1 text-xs opacity-0 shadow-lg transition-opacity group-hover:opacity-100">
+        {dir === 'prev' ? '上一集' : '下一集'}
+      </span>
+    </button>
+  )
+
+  return (
+    <div className="relative mx-auto grid h-dvh max-w-480 grid-cols-[1fr_400px] max-lg:grid-cols-1">
+      {/* 左：播放器占满整栏；PC 右侧上下集按钮，手机端右下抖音式操作栏 */}
+      <div className="relative flex items-center justify-center bg-black">
+        <div className="h-full w-full">
+          <HlsPlayer
+            videoId={videoId}
+            episodeNumber={episode.episodeNumber}
+            episodeTitle={`${detail.title} · ${episode.title}`}
+            url={episode.url}
+            progress={progress}
+            onBack={handleBack}
+            episodeLabel={`第 ${episode.episodeNumber} 集`}
+            onEnded={() => goEpisode(next?.episodeNumber)}
+            onProgress={(position, duration) =>
+              saveProgress({
+                episodeNumber: episode.episodeNumber,
+                position,
+                duration,
+                title: detail.title,
+                cover: detail.cover,
+              })
+            }
+          />
+        </div>
+        {/* 上下集按钮：播放器右侧一上一下，浮层不占位置，仅 PC 显示 */}
+        <div className="pointer-events-none absolute right-4 top-1/2 z-10 hidden -translate-y-1/2 flex-col gap-3 lg:flex">
+          {navBtn('prev', prev?.episodeNumber)}
+          {navBtn('next', next?.episodeNumber)}
+        </div>
+
+        {/* 手机端右下操作栏（抖音式）：收藏占位 + 选集 + 下一集，仅手机显示 */}
+        <div className="absolute bottom-24 right-3 z-20 flex flex-col items-center gap-5 lg:hidden">
+          <button
+            onClick={handleToggleFavorite}
+            aria-label={isFavorite ? '取消收藏' : '收藏'}
+            className={`flex flex-col items-center gap-1 drop-shadow-lg ${
+              isFavorite ? 'text-accent' : 'text-white'
+            }`}
+          >
+            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white/15 backdrop-blur-md">
+              <HeartIcon
+                size={24}
+                weight={isFavorite ? 'fill' : 'regular'}
+                aria-hidden="true"
+              />
+            </span>
+            <span className="text-xs">{isFavorite ? '已收藏' : '收藏'}</span>
+          </button>
+          <button
+            onClick={() => setDrawerOpen(true)}
+            aria-label="选集"
+            className="flex flex-col items-center gap-1 text-white drop-shadow-lg"
+          >
+            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white/15 backdrop-blur-md">
+              <ListIcon size={24} weight="bold" aria-hidden="true" />
+            </span>
+            <span className="text-xs">选集</span>
+          </button>
+          <button
+            onClick={() => goEpisode(next?.episodeNumber)}
+            disabled={!next}
+            aria-label="下一集"
+            className="flex flex-col items-center gap-1 text-white drop-shadow-lg disabled:opacity-40"
+          >
+            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white/15 backdrop-blur-md">
+              <SkipForwardIcon size={22} weight="fill" aria-hidden="true" />
+            </span>
+            <span className="text-xs">下一集</span>
+          </button>
+        </div>
+      </div>
+
+      {/* 右：标题 / 标签 / 简介 / 选集（手机端隐藏，改由顶部栏 + 抽屉承载） */}
+      <div className="hidden h-full flex-col border-l border-line bg-bg lg:flex">
+        <div className="border-b border-line p-5">
+          <div className="flex items-start justify-between gap-3">
+            <h1 className="mb-1 text-xl font-bold leading-snug">{detail.title}</h1>
+            <button
+              onClick={handleToggleFavorite}
+              aria-label={isFavorite ? '取消收藏' : '收藏'}
+              className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition-colors ${
+                isFavorite
+                  ? 'border-accent/60 bg-accent/10 text-accent'
+                  : 'border-line bg-white/5 text-muted hover:text-ink'
+              }`}
+            >
+              <HeartIcon
+                size={15}
+                weight={isFavorite ? 'fill' : 'regular'}
+                aria-hidden="true"
+              />
+              {isFavorite ? '已收藏' : '收藏'}
+            </button>
+          </div>
+          <p className="text-sm text-muted">
+            第 {episode.episodeNumber} 集 · 共 {detail.totalEpisodes} 集
+            {detail.score > 0 && <span className="ml-2 text-[#ffc53d]">★ {detail.score}</span>}
+          </p>
+
+          {/* 标签（仿参考站金色药丸） */}
+          {detail.tags.length > 0 && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {detail.tags.map((tag) => (
+                <span
+                  key={tag}
+                  className="max-w-30 truncate rounded bg-[#ffe9b41a] px-3 py-1 text-xs text-[#ffe9b4]"
+                >
+                  {tag}
+                </span>
+              ))}
+            </div>
+          )}
+
+          {/* 剧情简介：3 行截断 + 展开/收起 */}
+          <div className="mt-4">
+            <h2 className="mb-1.5 text-sm font-semibold">剧情简介</h2>
+            {descBlock()}
+          </div>
+        </div>
+
+        {/* 选集：6 列网格 */}
+        <div className="flex-1 overflow-y-auto p-5">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-sm font-semibold">全部选集</h2>
+            <span className="text-xs text-muted">共 {detail.totalEpisodes} 集</span>
+          </div>
+          {episodeGrid('grid-cols-6')}
+        </div>
+      </div>
+
+      {/* 手机端选集抽屉：底部弹出，左右 tab 切换选集 / 简介。
+          z-[200] 要高于 ArtPlayer 内部层（最高 z-120），否则控制条会穿透抽屉 */}
+      <div
+        className={`absolute inset-0 z-200 lg:hidden ${drawerOpen ? '' : 'pointer-events-none'}`}
+        aria-hidden={!drawerOpen}
+      >
+        {/* 遮罩 */}
+        <div
+          onClick={() => setDrawerOpen(false)}
+          className={`absolute inset-0 bg-black/70 transition-opacity duration-300 ${
+            drawerOpen ? 'opacity-100' : 'opacity-0'
+          }`}
+        />
+        {/* 抽屉面板 */}
+        <div
+          className={`absolute inset-x-0 bottom-0 flex h-[78dvh] flex-col rounded-t-2xl border-t border-line bg-surface shadow-[0_-8px_30px_rgba(0,0,0,0.5)] transition-transform duration-300 ease-out ${
+            drawerOpen ? 'translate-y-0' : 'translate-y-full'
+          }`}
+        >
+          {/* tab 头：选集 / 简介 */}
+          <div className="flex items-center justify-between border-b border-line px-5">
+            <div className="flex gap-6">
+              <button
+                onClick={() => setDrawerTab('episodes')}
+                className={`border-b-2 py-3 text-sm font-medium transition-colors ${
+                  drawerTab === 'episodes'
+                    ? 'border-accent text-accent'
+                    : 'border-transparent text-muted'
+                }`}
+              >
+                选集
+              </button>
+              <button
+                onClick={() => setDrawerTab('desc')}
+                className={`border-b-2 py-3 text-sm font-medium transition-colors ${
+                  drawerTab === 'desc'
+                    ? 'border-accent text-accent'
+                    : 'border-transparent text-muted'
+                }`}
+              >
+                简介
+              </button>
+            </div>
+            <button
+              onClick={() => setDrawerOpen(false)}
+              aria-label="关闭"
+              className="flex h-9 w-9 items-center justify-center rounded-full text-muted transition-colors hover:bg-white/10 hover:text-ink"
+            >
+              <XIcon size={20} aria-hidden="true" />
+            </button>
+          </div>
+
+          {/* tab 内容 */}
+          <div className="min-h-0 flex-1 overflow-y-auto p-5">
+            {drawerTab === 'episodes' ? (
+              <>
+                <div className="mb-3 flex items-center justify-between">
+                  <h2 className="text-sm font-semibold">全部选集</h2>
+                  <span className="text-xs text-muted">共 {detail.totalEpisodes} 集</span>
+                </div>
+                {episodeGrid('grid-cols-6')}
+              </>
+            ) : (
+              <div className="space-y-4">
+                <div>
+                  <h2 className="text-lg font-bold leading-snug">{detail.title}</h2>
+                  <p className="mt-1 text-sm text-muted">
+                    第 {episode.episodeNumber} 集 · 共 {detail.totalEpisodes} 集
+                    {detail.score > 0 && (
+                      <span className="ml-2 text-[#ffc53d]">★ {detail.score}</span>
+                    )}
+                  </p>
+                </div>
+                {detail.tags.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {detail.tags.map((tag) => (
+                      <span
+                        key={tag}
+                        className="max-w-30 truncate rounded bg-[#ffe9b41a] px-3 py-1 text-xs text-[#ffe9b4]"
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                )}
+                <div>
+                  <h3 className="mb-1.5 text-sm font-semibold">剧情简介</h3>
+                  {descBlock()}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {memberModalNode}
+      {loginHintNode}
+    </div>
+  )
+}

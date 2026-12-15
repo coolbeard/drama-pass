@@ -1,0 +1,133 @@
+/**
+ * 横屏广告 banner（仿 shorttv.live 顶部主视觉）—— Tailwind 原子类版
+ * 3:1 横图 + 左侧渐变遮罩 + 左下标题 + 白色药丸播放按钮 + 右箭头 + 右下分页点
+ */
+import { useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { CaretLeftIcon, CaretRightIcon, PlayIcon } from '@phosphor-icons/react'
+import type { AdItem } from '@/types'
+
+interface HeroBannerProps {
+  items: AdItem[]
+  autoPlay?: number
+}
+
+/** linkUrl 跳转：站内 /video/xx → 播放页；http(s) → 新窗口；其它站内路径直接用 */
+function resolveLink(linkUrl: string | null): { type: 'route' | 'external'; to: string } | null {
+  if (!linkUrl) return null
+  if (/^https?:\/\//i.test(linkUrl)) return { type: 'external', to: linkUrl }
+  const videoMatch = linkUrl.match(/^\/video\/(\d+)/)
+  if (videoMatch) return { type: 'route', to: `/watch/${videoMatch[1]}` }
+  return { type: 'route', to: linkUrl }
+}
+
+export function HeroBanner({ items, autoPlay = 5000 }: HeroBannerProps) {
+  const [active, setActive] = useState(0)
+  const navigate = useNavigate()
+
+  const go = (dir: number) => setActive((prev) => (prev + dir + items.length) % items.length)
+
+  // 手机端左右滑动切图：记录起点，松手时按水平位移方向切换；垂直滚动不干扰
+  const touchStart = useRef<{ x: number; y: number } | null>(null)
+  const onTouchStart = (e: React.TouchEvent) => {
+    const t = e.touches[0]
+    touchStart.current = { x: t.clientX, y: t.clientY }
+  }
+  const onTouchEnd = (e: React.TouchEvent) => {
+    const start = touchStart.current
+    touchStart.current = null
+    if (!start) return
+    const t = e.changedTouches[0]
+    const dx = t.clientX - start.x
+    const dy = t.clientY - start.y
+    // 水平滑动 > 40px 且明显大于垂直位移（避免误判页面上下滚动）
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      go(dx < 0 ? 1 : -1) // 左滑下一张，右滑上一张
+    }
+  }
+
+  useEffect(() => {
+    if (!autoPlay || items.length < 2) return
+    const timer = setInterval(() => go(1), autoPlay)
+    return () => clearInterval(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoPlay, items.length])
+
+  if (items.length === 0) return null
+  const current = items[active]
+  const target = resolveLink(current.linkUrl)
+
+  const open = () => {
+    if (!target) return
+    if (target.type === 'external') window.open(target.to, '_blank', 'noopener,noreferrer')
+    else navigate(target.to)
+  }
+
+  // -mt-16 抵消全局 main 的 pt-16，让 banner 从页面最顶端铺满、header 浮在其上
+  return (
+    <section className="-mt-16 lg:-mt-18" aria-label="精选推荐">
+      <div
+        className="group/banner relative mx-auto aspect-3/1 w-full max-w-480 overflow-hidden max-md:aspect-video max-sm:aspect-4/3 touch-pan-y"
+        onTouchStart={onTouchStart}
+        onTouchEnd={onTouchEnd}
+      >
+        {/* 幻灯层 */}
+        <div className="relative h-full w-full">
+          {items.map((ad, i) => (
+            <div
+              key={ad.id}
+              className={`absolute inset-0 h-full w-full transition-all duration-700 ${
+                i === active ? 'visible z-1 opacity-100' : 'invisible opacity-0'
+              }`}
+            >
+              <img className="block h-full w-full object-cover" src={ad.mediaUrl ?? undefined} alt={ad.title ?? '广告'} />
+              <div className="absolute inset-0 z-2">
+                {/* 整体暗角：中心亮、四周暗（仿参考站主视觉） */}
+                <span className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_28%,rgba(0,0,0,0.68)_100%)]" />
+                {/* 左下文字区额外压暗，保证标题与按钮可读 */}
+                <span className="absolute inset-0 bg-[linear-gradient(to_top_right,rgba(0,0,0,0.62)_0%,transparent_48%)]" />
+                {/* 底部渐隐融入页面背景 */}
+                <span className="absolute inset-0 bg-linear-to-b from-transparent to-bg" />
+                <div className="absolute bottom-[8%] left-[5vw] z-3 max-w-[42%] max-md:max-w-[62%]">
+                  {ad.title && (
+                    <h2 className="mb-5 line-clamp-2 break-all text-[clamp(20px,2.1vw,34px)] font-bold capitalize leading-tight tracking-[0.6px] text-white max-md:mb-2.5 max-md:text-lg">
+                      {ad.title}
+                    </h2>
+                  )}
+                  <button type="button" className="inline-flex h-14 items-center gap-2 rounded-full bg-white px-9 text-lg font-bold text-[#141516] transition hover:scale-[1.04] hover:bg-[#f0f0f0] max-md:h-10.5 max-md:px-5 max-md:text-sm" onClick={open}>
+                    <PlayIcon size={18} weight="fill" aria-hidden="true" />
+                    Play
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {items.length > 1 && (
+          <>
+            {/* 左右切换按钮：宽度 ≥ md 且鼠标设备才渲染；鼠标移到 banner 上才浮现，移走消失；手机端左右滑动切图 */}
+            <button className="absolute left-[1.5vw] top-1/2 z-10 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white opacity-0 backdrop-blur-md transition-all duration-200 group-hover/banner:opacity-100 hover:bg-white/20 md:can-hover:flex" onClick={() => go(-1)} aria-label="上一个">
+              <CaretLeftIcon size={28} weight="bold" aria-hidden="true" />
+            </button>
+            <button className="absolute right-[1.5vw] top-1/2 z-10 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white opacity-0 backdrop-blur-md transition-all duration-200 group-hover/banner:opacity-100 hover:bg-white/20 md:can-hover:flex" onClick={() => go(1)} aria-label="下一个">
+              <CaretRightIcon size={28} weight="bold" aria-hidden="true" />
+            </button>
+            <div className="absolute bottom-[8%] right-[5vw] z-10 flex gap-2 max-md:bottom-[5%]">
+              {items.map((ad, i) => (
+                <button
+                  key={ad.id}
+                  className={`h-2 cursor-pointer rounded-full transition-all duration-300 ${
+                    i === active ? 'w-7.5 bg-white' : 'w-2 bg-white/35'
+                  }`}
+                  onClick={() => setActive(i)}
+                  aria-label={`第 ${i + 1} 张`}
+                />
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+    </section>
+  )
+}

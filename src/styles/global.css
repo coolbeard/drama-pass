@@ -1,0 +1,131 @@
+@import "tailwindcss";
+
+/* Tailwind v4 主题令牌：把原 :root 变量映射为原子类（bg-bg / text-accent / border-line 等） */
+@theme {
+  --color-bg: #0f1115;
+  --color-surface: #1a1d24;
+  --color-surface-2: #242832;
+  --color-ink: #e8eaed;
+  --color-muted: #9aa0ab;
+  --color-accent: #e5484d;
+  --color-accent-hover: #f05559;
+  --color-line: #2c313c;
+
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
+    'Microsoft YaHei', sans-serif;
+}
+
+/* 全局基础：仅保留无法用原子类表达的渲染级设置 */
+@layer base {
+  html {
+    color-scheme: dark;
+    /* 阻止横向边缘滑动触发浏览器前进/后退（误触侧滑返回）；不影响垂直滚动 */
+    overscroll-behavior-x: none;
+  }
+  body {
+    font-family: var(--font-sans);
+    background: var(--color-bg);
+    color: var(--color-ink);
+    line-height: 1.6;
+    overscroll-behavior-x: none;
+  }
+
+  /* 全局细滚动条：透明轨道 + 半透明圆角滑块，hover 提亮（Chrome/Edge/Safari） */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.18);
+    border: 1px solid transparent;
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.36);
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+}
+
+/* Firefox：等价的细滚动条（不识别 webkit 伪元素时生效） */
+@supports not selector(::-webkit-scrollbar) {
+  html {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.24) transparent;
+  }
+}
+
+/* 自定义变体：仅在支持 hover 且为精确指针（鼠标）的设备生效，手机触屏不触发卡片放大 */
+@custom-variant can-hover (@media (hover: hover) and (pointer: fine));
+
+/* 横向楼层滚动行：隐藏滚动条（滚动交互仍保留），配合左右翻页按钮 / 手机拖动 */
+@utility scrollbar-hide {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* 播放器顶部栏（ArtPlayer layer 注入，原生全屏时也可见）：返回按钮 + 集数 */
+/* layer 铺满播放器但必须让点击穿透，否则会挡住选集/下一集/进度条；只有返回按钮接收点击 */
+.art-video-player .art-layers .art-layer-topbar {
+  pointer-events: none !important;
+  z-index: 90;
+  width: 100%;
+  align-self: flex-start;
+}
+.art-video-player .art-topbar-inner {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  /* 刘海屏安全距离：配合 index.html 的 viewport-fit=cover，避开顶部刘海/状态栏 */
+  padding: calc(12px + env(safe-area-inset-top)) calc(4px + env(safe-area-inset-right)) calc(28px) calc(4px + env(safe-area-inset-left));
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.8), rgba(0, 0, 0, 0.4) 55%, transparent);
+  color: #fff;
+  /* 跟随 ArtPlayer 控制栏缩放：art-mobile 下 --art-control-icon-scale 由 1.1 降为 1，与底部同步；系数调大以放大文字 */
+  font-size: calc(var(--art-control-icon-size) * var(--art-control-icon-scale) * 0.46);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+  transition: opacity 0.3s;
+}
+.art-video-player .art-topbar-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--art-control-icon-size) * var(--art-control-icon-scale) * 1.2);
+  height: calc(var(--art-control-icon-size) * var(--art-control-icon-scale) * 1.2);
+  flex-shrink: 0;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.art-video-player .art-topbar-back svg {
+  width: 60%;
+  height: 60%;
+}
+.art-video-player .art-topbar-ep {
+  font-weight: 600;
+  white-space: nowrap;
+}
+/* 跟随控制栏：控制栏隐藏（无 art-control-show 且无 art-hover）时淡出 */
+.art-video-player:not(.art-control-show):not(.art-hover) .art-topbar-inner {
+  opacity: 0;
+}
+/* PC 端返回按钮加圆形底（手机端顶部已有渐变，保持纯图标） */
+@media (min-width: 1024px) {
+  .art-video-player .art-topbar-back {
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(12px);
+  }
+  .art-video-player .art-topbar-back:hover {
+    background: rgba(255, 255, 255, 0.2);
+  }
+}
+
+/* 两行截断：Tailwind 自带 line-clamp-2，这里不再自定义 */
