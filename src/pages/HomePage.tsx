@@ -5,6 +5,7 @@ import { CaretDownIcon, CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/re
 import { DramaCard } from '@/components/common/DramaCard'
 import { HeroBanner } from '@/components/common/HeroBanner'
 import { useHomeFeed, useLatest, useSearch } from '@/hooks/useDramas'
+import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import type { VideoItem } from '@/types'
 
 /**
@@ -128,6 +129,7 @@ export function HomePage() {
   const [searchParams] = useSearchParams()
   const keyword = searchParams.get('q') ?? ''
   const searchingNow = keyword.trim().length > 0
+  useDocumentMeta(searchingNow ? `搜索 ${keyword}` : undefined)
 
   const { data: feed, isLoading } = useHomeFeed()
   const { data: searchResult, isFetching: searching } = useSearch(keyword)

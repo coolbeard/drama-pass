@@ -8,16 +8,17 @@ import {
   CaretDownIcon,
   CaretUpIcon,
   CrownIcon,
-  HeartIcon,
   ListIcon,
   LockKeyIcon,
   SkipForwardIcon,
+  StarIcon,
   XIcon,
 } from '@phosphor-icons/react'
 import { HlsPlayer } from '@/components/player/HlsPlayer'
 import { useAuthStore } from '@/store/auth'
 import { authEntryPath } from '@/api/token'
 import { useMe } from '@/hooks/useMembership'
+import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import {
   useIsFavorite,
   useProgress,
@@ -86,6 +87,12 @@ export function WatchPage() {
 
   // 换剧时收起简介
   useEffect(() => setDescExpanded(false), [videoId])
+
+  // 浏览器标签显示当前剧名与集数，description 取剧情简介；离开播放页自动恢复默认
+  useDocumentMeta(
+    detail?.title ? `${detail.title} 第${targetEpisode ?? 1}集` : undefined,
+    detail?.description?.slice(0, 100),
+  )
 
   const centerBox = (msg: string) => (
     <div className="mx-auto max-w-300 px-6 py-10">
@@ -208,8 +215,8 @@ export function WatchPage() {
         className="w-full max-w-xs rounded-2xl border border-line bg-surface p-6 text-center shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-accent/15 text-accent">
-          <HeartIcon size={28} weight="fill" aria-hidden="true" />
+        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#ffc53d]/15 text-[#ffc53d]">
+          <StarIcon size={28} weight="fill" aria-hidden="true" />
         </span>
         <h2 className="mt-4 text-base font-semibold text-ink">登录后即可收藏</h2>
         <p className="mt-2 text-sm text-muted">收藏的短剧会同步到你的账号，随时接着看。</p>
@@ -363,11 +370,11 @@ export function WatchPage() {
             onClick={handleToggleFavorite}
             aria-label={isFavorite ? '取消收藏' : '收藏'}
             className={`flex flex-col items-center gap-1 drop-shadow-lg ${
-              isFavorite ? 'text-accent' : 'text-white'
+              isFavorite ? 'text-[#ffc53d]' : 'text-white'
             }`}
           >
             <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white/15 backdrop-blur-md">
-              <HeartIcon
+              <StarIcon
                 size={24}
                 weight={isFavorite ? 'fill' : 'regular'}
                 aria-hidden="true"
@@ -409,11 +416,11 @@ export function WatchPage() {
               aria-label={isFavorite ? '取消收藏' : '收藏'}
               className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition-colors ${
                 isFavorite
-                  ? 'border-accent/60 bg-accent/10 text-accent'
+                  ? 'border-[#ffc53d]/60 bg-[#ffc53d]/10 text-[#ffc53d]'
                   : 'border-line bg-white/5 text-muted hover:text-ink'
               }`}
             >
-              <HeartIcon
+              <StarIcon
                 size={15}
                 weight={isFavorite ? 'fill' : 'regular'}
                 aria-hidden="true"

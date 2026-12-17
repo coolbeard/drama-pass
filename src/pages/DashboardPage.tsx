@@ -14,7 +14,7 @@ import {
   CrownIcon,
   FileTextIcon,
   GearIcon,
-  HeartIcon,
+  StarIcon,
   TranslateIcon,
 } from '@phosphor-icons/react'
 import { useFavorites, useProgressList } from '@/hooks/useDramas'
@@ -24,6 +24,7 @@ import { useAuthStore } from '@/store/auth'
 import { authEntryPath } from '@/api/token'
 import { DramaCard } from '@/components/common/DramaCard'
 import { SubPageHeader } from '@/components/common/SubPageHeader'
+import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 
 /** 手机二级页标题：根据当前子路由从菜单里取，避免每个面板重复写返回栏 */
 function subTitleOf(pathname: string) {
@@ -56,7 +57,7 @@ export const DASHBOARD_MENU: Array<{
   {
     key: 'favorites',
     label: '我的收藏',
-    icon: <HeartIcon size={24} weight="bold" aria-hidden="true" />,
+    icon: <StarIcon size={24} weight="bold" aria-hidden="true" />,
   },
   {
     key: 'language',
@@ -297,6 +298,7 @@ export function DashboardPage() {
 
 /** /dashboard index：PC 自动进观看历史，手机显示外层设置首页 */
 export function DashboardHome() {
+  useDocumentMeta('个人中心')
   const isMobile = typeof window !== 'undefined' && window.matchMedia('(max-width: 1023px)').matches
   const [hint, setHint] = useState<string | null>(null)
   const hintTimer = useRef<number | undefined>(undefined)
@@ -326,6 +328,7 @@ export function DashboardHome() {
 }
 
 export function FavoritesPanel() {
+  useDocumentMeta('我的收藏')
   const { data: favorites, isLoading } = useFavorites()
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
   return (
@@ -345,12 +348,12 @@ export function FavoritesPanel() {
         </div>
       ) : isAuthenticated ? (
         <Empty
-          icon={<HeartIcon size={44} weight="regular" aria-hidden="true" />}
+          icon={<StarIcon size={44} weight="regular" aria-hidden="true" />}
           text="还没有收藏，去看一部吧"
         />
       ) : (
         <Empty
-          icon={<HeartIcon size={44} weight="regular" aria-hidden="true" />}
+          icon={<StarIcon size={44} weight="regular" aria-hidden="true" />}
           text="登录后即可收藏喜欢的短剧"
           actionText="去登录"
           actionTo={authEntryPath()}
@@ -362,6 +365,7 @@ export function FavoritesPanel() {
 }
 
 export function HistoryPanel() {
+  useDocumentMeta('观看历史')
   const { data: history, isLoading } = useProgressList()
   return (
     <>
@@ -392,6 +396,7 @@ export function HistoryPanel() {
 
 export function PlaceholderPanel({ menuKey }: { menuKey: DashboardMenuKey }) {
   const item = DASHBOARD_MENU.find((m) => m.key === menuKey)
+  useDocumentMeta(item?.label)
   return (
     <div className="flex min-h-80 items-center justify-center">
       <div className="w-full max-w-md rounded-2xl border border-line bg-surface p-10 text-center">

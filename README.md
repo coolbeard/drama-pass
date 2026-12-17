@@ -40,9 +40,9 @@ bun run typecheck
 
 **观看历史与续播进度**：后端未提供历史/进度接口，保存在浏览器 `localStorage`（`src/api/progress.ts`）。若后端后续补上接口，只需替换该文件。
 
-**收藏**：登录后走后端 `/api/user/favorites`，列表由 React Query 缓存共享（后端没有"是否已收藏"单查接口，统一以列表判定）；切换收藏为乐观更新，失败回滚。未登录点收藏会引导去登录。历史与收藏互相独立。
+**收藏**：登录后走后端 `/api/user/favorites`，列表由 React Query 缓存共享（后端没有"是否已收藏"单查接口，统一以列表判定）；切换收藏为乐观更新，失败回滚。未登录点收藏会引导去登录。历史与收藏互相独立。收藏图标全站统一用金色五角星（StarIcon，收藏态 `#ffc53d`），与评分/标签的金色系一致。
 
-**会员与支付**：套餐列表取 `/api/membership/plans`，`price` 是币种最小单位整数，界面展示 `displayPrice`。下单只传 `{ planId }`，价格由服务端决定。成功后跳 `GET /pay/{orderId}`（后端页面：`html` 模式输出渠道页、`redirect` 模式自动 302；免 Token、`no-store`，生产须 https 避免混合内容拦截）。**支付结果以后端渠道回调为准，前端不按支付页返回判定**：进入订阅页时重新拉 `/api/user/me`。会员有效性只看 `membershipExpiresAt`（毫秒时间戳）> `Date.now()`，无单独会员状态接口。登录/退出会清掉 `me` 缓存防串号。
+**会员与支付**：套餐列表取 `/api/membership/plans`，`price` 是币种最小单位整数，界面展示 `displayPrice`。下单只传 `{ planId }`，价格由服务端决定。成功后在**新窗口**打开 `GET /pay/{orderId}`（PC 为收银台尺寸小窗口、移动端降级为新页面；下单前同步开窗避免被拦截，失败则关闭）。该页是后端页面：`html` 模式输出渠道页、`redirect` 模式自动 302；免 Token、`no-store`，生产须 https 避免混合内容拦截。**支付结果以后端渠道回调为准，前端不按支付页返回判定**：从支付窗口切回本页（window focus）时重新拉 `/api/user/me`。会员有效性只看 `membershipExpiresAt`（毫秒时间戳）> `Date.now()`，无单独会员状态接口。登录/退出会清掉 `me` 缓存防串号。
 
 ## 页面与路由
 
@@ -78,7 +78,8 @@ src/
 ├── hooks/
 │   ├── useDramas.ts      列表/详情/首页/收藏等 TanStack Query hooks
 │   ├── useAuth.ts        登录态
-│   └── useMembership.ts  套餐/me/下单 + 错误码文案映射
+│   ├── useMembership.ts  套餐/me/下单 + 错误码文案映射
+│   └── useDocumentMeta.ts   浏览器 title + description（各叶子页面设置，离开还原）
 ├── pages/             首页 / 播放页 / 登录注册 / 追剧清单 / 个人中心 / 订阅
 ├── store/
 │   ├── auth.ts        Zustand 登录态（用户快照）
@@ -92,7 +93,7 @@ src/
 
 - **首页楼层**：楼层编排来自后端 `GET /api/video/home`（`sections[].kind: manual|category`），前端按序渲染。每层横向单行滚动：手机拖动 + snap；PC（`md:can-hover` 纯 CSS 判断，不用 JS）一次展示整卡 + 半张预告，出血区只有翻页按钮可点、点卡片不进详情。卡片宽度按断点自适应 `calc((100% - gap)/N.5)`，不写死高度。
 - **卡片 hover**：放大 + 浮层详情封装在 `DramaCard` 内，向下生长（`origin-top`）占住标题空位；仅在 `@media (hover: hover)` 精确指针设备生效（自定义变体 `can-hover`），手机触屏不触发。
-- **无过渡页**：点卡片直接进播放页。选集：URL 带集数播该集；否则有进度接着播，没进度从第 1 集开始。进入后把集数写回地址栏。
+- **无过渡页**：点卡片直接进播放页。选集：URL 带集数播该集；否则有进度接着播，没进度从第 1 集开始。进入后把集数写回地址栏。浏览器标签随剧名+集数变化（`剧名 第N集 - DramaPass`），description 取剧情简介。各页面（首页/搜索、登录注册、追剧清单、订阅、个人中心各面板）均设置独立 title，离开自动还原默认。
 - **付费集解锁**：`isFree` 的集任何人可看，其余需有效会员（`/api/user/me` 的 `membershipExpiresAt > Date.now()`）。无权限点付费集弹订阅提示、不跳转；会员正常播放。选集网格标识：免费集无标记，付费集非会员显示锁、会员显示金色皇冠（未选中调淡、选中亮金）。会员态异步加载期间不写 URL、不初始化播放器，避免会员被短暂误判而回退到免费集。
 - **播放页布局**（仿 flextv.cc）：左侧播放器 + 叠在画面上的圆形上下集按钮（hover 出标签，首/末集禁用）；右侧标题、金色标签、3 行截断可展开的简介、6 列选集网格（当前集红框）。
 - **续播**：`HlsPlayer` 判断进度属于当前集时 seek 到上次位置；播放中每 5 秒回调进度存本地，退出补报。

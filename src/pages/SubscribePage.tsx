@@ -1,11 +1,12 @@
 /**
  * 会员订阅页：套餐来自 GET /api/membership/plans，价格展示用 displayPrice。
- * 下单只传 planId；成功后打开 GET /pay/{orderId}（后端页面，输出渠道支付页，无需 Token）。
- * 支付结果以后端渠道回调为准，前端不按支付页返回判定；进入本页时重新拉 /user/me 反映最新会员态。
+ * 下单只传 planId；成功后在新窗口打开 GET /pay/{orderId}（后端页面，输出渠道支付页，无需 Token）。
+ * 支付结果以后端渠道回调为准，前端不按支付页返回判定；支付窗口切回本页时重新拉 /user/me 反映最新会员态。
  * 手机：竖排套餐 + 底部固定付款栏；PC：左对齐标题 + 三列套餐 + 内容流付款卡。
  */
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { CrownIcon } from '@phosphor-icons/react'
 import { useAuthStore } from '@/store/auth'
 import { authEntryPath } from '@/api/token'
@@ -60,6 +61,7 @@ function PayButton({
 }
 
 export function SubscribePanel() {
+  useDocumentMeta('订阅会员')
   const [selected, setSelected] = useState(0)
   const [toast, setToast] = useState<string | null>(null)
   const toastTimer = useRef<number | undefined>(undefined)
@@ -82,6 +84,14 @@ export function SubscribePanel() {
     if (isAuthenticated) void refetchMe()
   }, [isAuthenticated, refetchMe])
 
+  // 支付窗口关闭后用户切回本页时刷新会员态（支付结果以后端回调为准，这里只触发重拉）
+  useEffect(() => {
+    if (!isAuthenticated) return
+    const onFocus = () => void refetchMe()
+    window.addEventListener('focus', onFocus)
+    return () => window.removeEventListener('focus', onFocus)
+  }, [isAuthenticated, refetchMe])
+
   const plans = plansData?.items ?? []
   const plan: MembershipPlan | undefined = plans[selected] ?? plans[0]
   const expiresAt = me?.user?.membershipExpiresAt
@@ -99,11 +109,31 @@ export function SubscribePanel() {
       return
     }
     if (!plan || createOrder.isPending) return
+
+    // 必须在点击事件同步栈里开窗，await 之后再开会被浏览器当弹窗拦截
+    // 指定尺寸让 PC 上呈收银台式小窗口；移动端浏览器会忽略尺寸，自动降级为新页面
+    const w = 460
+    const h = 720
+    const left = Math.max(0, (window.screen.width - w) / 2)
+    const top = Math.max(0, (window.screen.height - h) / 2)
+    const win = window.open('', '_blank', `width=${w},height=${h},left=${left},top=${top}`)
+    if (!win) {
+      showToast('请允许浏览器弹出新窗口后重试')
+      return
+    }
+    // 先写个过渡提示，避免下单期间新窗口一片空白；失败时直接关闭
+    win.document.write(
+      '<title>正在打开支付页...</title><body style="margin:0;display:flex;align-items:center;justify-content:center;height:100vh;font-family:sans-serif;color:#666">正在创建订单...</body>',
+    )
     try {
       const { order } = await createOrder.mutateAsync(plan.id)
       // /pay/{orderId} 是后端页面（no-store、免 Token）：html 模式输出渠道页，redirect 模式自动 302
-      window.location.assign(`/pay/${encodeURIComponent(order.id)}`)
+      // 用 assign 复用刚开的窗口，而不是再开一个
+      const payUrl = `${window.location.origin}/pay/${encodeURIComponent(order.id)}`
+      win.location.assign(payUrl)
+      win.focus()
     } catch (err) {
+      win.close()
       showToast(orderErrorText(err))
     }
   }
@@ -193,7 +223,7 @@ export function SubscribePanel() {
             <p className="font-semibold text-white">
               当前套餐：{plan ? `${plan.name} · ${priceOf(plan)}` : '—'}
             </p>
-            <p className="mt-1 text-xs text-muted">支付以渠道回调结果为准，请勿重复提交</p>
+            <p className="mt-1 text-xs text-muted">点击后在新窗口完成支付，请勿重复提交</p>
           </div>
           <PayButton
             label={payLabel}
@@ -204,7 +234,7 @@ export function SubscribePanel() {
 
         {/* 订阅说明 */}
         <p className="mt-6 text-xs leading-relaxed text-muted lg:text-sm">
-          支付完成后会员自动生效；若未生效，请稍后刷新本页查看。订单 30 分钟未支付将自动关闭。
+          在新窗口完成支付后切回本页，会员状态会自动更新；若未生效请稍等或刷新。订单 30 分钟未支付将自动关闭。
         </p>
       </div>
 

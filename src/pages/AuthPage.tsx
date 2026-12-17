@@ -5,6 +5,7 @@
  */
 import { useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import {
   CaretLeftIcon,
   EyeIcon,
@@ -43,6 +44,7 @@ export function AuthPage({ mode: initialMode }: { mode: Mode }) {
   const [showPassword, setShowPassword] = useState(false)
   const [errors, setErrors] = useState<FieldErrors>({})
   const [failure, setFailure] = useState<string | null>(null)
+  useDocumentMeta(mode === 'login' ? '登录' : '注册')
 
   const navigate = useNavigate()
   const location = useLocation()
