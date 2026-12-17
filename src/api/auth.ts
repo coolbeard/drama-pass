@@ -4,7 +4,7 @@
  */
 import { httpClient } from '@/api/client'
 import { tokenStore } from '@/api/token'
-import type { AuthResult, Credentials, LogoutResult } from '@/types'
+import type { AuthResult, Credentials, LogoutResult, MeUser } from '@/types'
 
 export const authApi = {
   register: (payload: Credentials): Promise<AuthResult> =>
@@ -15,7 +15,8 @@ export const authApi = {
 
   logout: (): Promise<LogoutResult> => httpClient.post('/auth/logout'),
 
-  getMe: (): Promise<{ user: AuthResult['user'] }> => httpClient.get('/user/me'),
+  /** 当前用户：会员到期时间只在 /user/me 返回，登录/注册的用户快照里没有 */
+  getMe: (): Promise<{ user: MeUser }> => httpClient.get('/user/me'),
 }
 
 export { tokenStore }

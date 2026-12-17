@@ -18,6 +18,7 @@ import {
   TranslateIcon,
 } from '@phosphor-icons/react'
 import { useFavorites, useProgressList } from '@/hooks/useDramas'
+import { useMe } from '@/hooks/useMembership'
 import { useAuth } from '@/hooks/useAuth'
 import { useAuthStore } from '@/store/auth'
 import { authEntryPath } from '@/api/token'
@@ -87,6 +88,9 @@ const GRID_CLASS =
 /** 订阅渐变背景的用户信息卡（PC 侧栏 / 手机设置首页共用） */
 function UserCard({ showHint }: { showHint: (msg: string) => void }) {
   const { user, isAuthenticated, logout } = useAuth()
+  const { data: me } = useMe()
+  const expiresAt = me?.user?.membershipExpiresAt
+  const isMember = typeof expiresAt === 'number' && expiresAt > Date.now()
   const [confirmLogout, setConfirmLogout] = useState(false)
 
   const onLogout = async () => {
@@ -172,13 +176,17 @@ function UserCard({ showHint }: { showHint: (msg: string) => void }) {
 
       <div className="relative flex items-center gap-2">
         <CrownIcon size={22} weight="fill" aria-hidden="true" />
-        <span className="text-base font-bold">解锁全剧畅看</span>
+        <span className="text-base font-bold">
+          {isMember && expiresAt
+            ? `会员有效期至 ${new Date(expiresAt).toLocaleDateString('zh-CN')}`
+            : '解锁全剧畅看'}
+        </span>
       </div>
       <Link
         to="/dashboard/subscribe"
         className="relative mt-3.5 block w-full rounded-full bg-white py-2.5 text-center text-sm font-bold text-[#e53055] transition-transform can-hover:hover:scale-[1.02]"
       >
-        立即订阅
+        {isMember ? '延长有效期' : '立即订阅'}
       </Link>
     </div>
   )

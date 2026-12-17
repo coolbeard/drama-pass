@@ -7,6 +7,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import {
   CaretDownIcon,
   CaretUpIcon,
+  CrownIcon,
   HeartIcon,
   ListIcon,
   LockKeyIcon,
@@ -16,6 +17,7 @@ import {
 import { HlsPlayer } from '@/components/player/HlsPlayer'
 import { useAuthStore } from '@/store/auth'
 import { authEntryPath } from '@/api/token'
+import { useMe } from '@/hooks/useMembership'
 import {
   useIsFavorite,
   useProgress,
@@ -40,7 +42,7 @@ export function WatchPage() {
   // 手机端选集抽屉：开关 + 当前 tab（选集 / 简介）
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [drawerTab, setDrawerTab] = useState<'episodes' | 'desc'>('episodes')
-  // 付费集点击后弹出的会员占位弹窗（支付流程尚未接入）
+  // 付费集点击后弹出的会员提示弹窗
   const [memberModal, setMemberModal] = useState<number | null>(null)
   // 未登录点收藏时弹出的登录提示
   const [loginHint, setLoginHint] = useState(false)
@@ -51,14 +53,21 @@ export function WatchPage() {
   const { mutate: saveProgress } = useSaveProgress(videoId)
   const { data: isFavorite } = useIsFavorite(videoId)
   const { mutate: toggleFavorite } = useToggleFavorite()
+  const { data: me, isLoading: meLoading } = useMe()
+  const expiresAt = me?.user?.membershipExpiresAt
+  const isMember = typeof expiresAt === 'number' && expiresAt > Date.now()
+  // 已登录但会员态未回来前，先等一下再判断权限，避免会员被短暂误判为未解锁、播放器被卸载重建
+  const checkingMembership = isAuthenticated && meLoading
 
   const episodes = detail?.episodes ?? []
   const freeEpisodes = episodes.filter((e) => e.isFree)
   const lastFreeEpisode = freeEpisodes[freeEpisodes.length - 1]?.episodeNumber
-  // 续播进度若落在付费集，回退到最后一集免费集；URL 显式指定则保留（由解锁提示页处理）
+  // 是否需要会员才能看：免费集任何人可看，其余需有效会员
+  const needsMembership = (ep?: { isFree: boolean }) => !!ep && !ep.isFree && !isMember
+  // 续播进度若落在无权限的付费集，回退到最后一集免费集；URL 显式指定则保留（由解锁提示页处理）
   const savedEpisode = progress?.episodeNumber
   const resumeEpisode =
-    savedEpisode && !episodes.find((e) => e.episodeNumber === savedEpisode)?.isFree
+    savedEpisode && needsMembership(episodes.find((e) => e.episodeNumber === savedEpisode))
       ? lastFreeEpisode
       : savedEpisode
   // 目标集数：URL 参数 > 本地进度 > 第一集
@@ -68,11 +77,12 @@ export function WatchPage() {
     episodes[0]?.episodeNumber
 
   // 首次进入（无集数参数）把真实集数写回地址栏，方便刷新/分享定位
+  // 会员态未确定前不写，否则会员的续播进度会被当成无权限而回退到免费集
   useEffect(() => {
-    if (detail && !episodeParam && targetEpisode) {
+    if (!checkingMembership && detail && !episodeParam && targetEpisode) {
       navigate(`/watch/${videoId}/${targetEpisode}`, { replace: true })
     }
-  }, [detail, episodeParam, targetEpisode, videoId, navigate])
+  }, [checkingMembership, detail, episodeParam, targetEpisode, videoId, navigate])
 
   // 换剧时收起简介
   useEffect(() => setDescExpanded(false), [videoId])
@@ -83,7 +93,7 @@ export function WatchPage() {
     </div>
   )
 
-  if (isLoading) return centerBox('加载中...')
+  if (isLoading || checkingMembership) return centerBox('加载中...')
   if (!detail) return centerBox('剧集不存在')
 
   const episode = episodes.find((e) => e.episodeNumber === targetEpisode)
@@ -94,12 +104,12 @@ export function WatchPage() {
   const prev = episodes[currentIdx - 1]
   const next = episodes[currentIdx + 1]
   // 切集用 replace：不新增历史记录，返回时直接回到进入播放页前的那个页面
-  // 付费集仍可点击：列表 / 上下集 / 下一集统一弹会员提示，不跳转
+  // 无权限的付费集仍可点击：列表 / 上下集 / 下一集统一弹会员提示，不跳转；会员则正常播放
   const goEpisode = (n?: number) => {
     if (!n) return
     const target = episodes.find((e) => e.episodeNumber === n)
     if (!target) return
-    if (!target.isFree) {
+    if (needsMembership(target)) {
       setMemberModal(n)
       return
     }
@@ -123,8 +133,8 @@ export function WatchPage() {
     })
   }
 
-  // 直接打开付费集地址：显示会员提示，不初始化播放器
-  if (!episode.isFree) {
+  // 直接打开无权限的付费集地址：显示会员提示，不初始化播放器；会员则正常进入
+  if (needsMembership(episode)) {
     const firstFree = freeEpisodes[0]?.episodeNumber
     return (
       <div className="relative mx-auto flex h-dvh max-w-480 flex-col items-center justify-center gap-4 bg-black px-6 text-center">
@@ -132,15 +142,15 @@ export function WatchPage() {
           <LockKeyIcon size={30} weight="fill" aria-hidden="true" />
         </span>
         <h1 className="text-xl font-semibold text-ink">
-          第 {episode.episodeNumber} 集需要开通会员
+          第 {episode.episodeNumber} 集需要订阅会员
         </h1>
-        <p className="max-w-sm text-sm text-muted">开通会员后可观看全部剧集。</p>
+        <p className="max-w-sm text-sm text-muted">订阅会员后可观看全部剧集。</p>
         <div className="mt-2 flex flex-wrap justify-center gap-3">
           <button
             onClick={() => navigate('/dashboard/subscribe')}
             className="rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-black transition-opacity hover:opacity-90"
           >
-            开通会员
+            订阅会员
           </button>
           {firstFree && (
             <button
@@ -168,20 +178,20 @@ export function WatchPage() {
         <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-accent/15 text-accent">
           <LockKeyIcon size={28} weight="fill" aria-hidden="true" />
         </span>
-        <h2 className="mt-4 text-base font-semibold text-ink">该集需要开通会员</h2>
-        <p className="mt-2 text-sm text-muted">第 {memberModal} 集开通会员后可观看</p>
+        <h2 className="mt-4 text-base font-semibold text-ink">该集需要订阅会员</h2>
+        <p className="mt-2 text-sm text-muted">第 {memberModal} 集订阅会员后可观看</p>
         <div className="mt-5 flex gap-3">
           <button
             onClick={() => setMemberModal(null)}
             className="flex-1 rounded-lg bg-white/10 py-2.5 text-sm text-ink transition-colors hover:bg-white/15"
           >
-            暂不开通
+            取消
           </button>
           <button
             onClick={() => navigate('/dashboard/subscribe')}
             className="flex-1 rounded-lg bg-accent py-2.5 text-sm font-semibold text-black transition-opacity hover:opacity-90"
           >
-            立即开通
+            立即订阅
           </button>
         </div>
       </div>
@@ -231,13 +241,21 @@ export function WatchPage() {
     <div className={`grid ${cols} gap-2`}>
       {episodes.map((ep) => {
         const active = ep.episodeNumber === episode.episodeNumber
-        const locked = !ep.isFree
+        const paid = !ep.isFree
         return (
           <button
             key={ep.episodeNumber}
             onClick={() => goEpisode(ep.episodeNumber)}
-            title={locked ? `第 ${ep.episodeNumber} 集 · 开通会员后可观看` : ep.title}
-            aria-label={locked ? `第 ${ep.episodeNumber} 集，需要开通会员` : undefined}
+            title={
+              paid
+                ? `第 ${ep.episodeNumber} 集 · ${isMember ? '会员可观看' : '订阅会员后可观看'}`
+                : ep.title
+            }
+            aria-label={
+              paid
+                ? `第 ${ep.episodeNumber} 集，${isMember ? '会员可观看' : '需要订阅会员'}`
+                : undefined
+            }
             className={`relative flex h-11 items-center justify-center rounded-lg text-sm transition-colors ${
               active
                 ? 'border border-accent bg-accent/10 font-semibold text-accent'
@@ -245,14 +263,23 @@ export function WatchPage() {
             }`}
           >
             {ep.episodeNumber}
-            {locked && (
-              <LockKeyIcon
-                size={11}
-                weight="fill"
-                aria-hidden="true"
-                className={`absolute right-1 top-1 ${active ? 'text-accent' : 'text-accent/80'}`}
-              />
-            )}
+            {/* 付费集：会员显示金色皇冠（未选中调淡、选中亮金），非会员显示锁 */}
+            {paid &&
+              (isMember ? (
+                <CrownIcon
+                  size={11}
+                  weight="fill"
+                  aria-hidden="true"
+                  className={`absolute right-1 top-1 ${active ? 'text-[#ffd166]' : 'text-[#ffc53d]/50'}`}
+                />
+              ) : (
+                <LockKeyIcon
+                  size={11}
+                  weight="fill"
+                  aria-hidden="true"
+                  className={`absolute right-1 top-1 ${active ? 'text-accent' : 'text-accent/80'}`}
+                />
+              ))}
           </button>
         )
       })}

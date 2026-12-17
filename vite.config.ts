@@ -20,6 +20,11 @@ export default defineConfig({
         target: 'http://localhost:8787',
         changeOrigin: true,
       },
+      // 支付页是后端输出的页面（非 API、免 Token、no-store），redirect 渠道由后端 302
+      '/pay': {
+        target: 'http://localhost:8787',
+        changeOrigin: true,
+      },
     },
   },
   build: {

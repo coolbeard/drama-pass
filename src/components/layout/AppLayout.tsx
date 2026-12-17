@@ -67,7 +67,7 @@ export function AppLayout() {
           {/* 右侧组：搜索框 + 头像，PC 端靠右紧邻；手机端搜索框仍占满剩余宽度 */}
           <div className="flex min-w-0 items-center gap-3 sm:gap-6">
             <form
-              className="flex h-11 w-[min(320px,30vw)] min-w-0 shrink items-center rounded-full border border-white/40 bg-white/10 py-0 pl-4 pr-1.5 transition-colors hover:border-white/60 hover:bg-white/15 focus-within:border-white/70 focus-within:bg-white/20 max-md:w-[40vw] max-sm:w-auto max-sm:flex-1 max-sm:pl-3"
+              className="flex h-10 w-[min(320px,30vw)] min-w-0 shrink items-center rounded-full border border-white/40 bg-white/10 py-0 pl-4 pr-1.5 transition-colors hover:border-white/60 hover:bg-white/15 focus-within:border-white/70 focus-within:bg-white/20 max-md:w-[40vw] max-sm:w-auto max-sm:flex-1 max-sm:pl-3"
               onSubmit={onSearch}
               role="search"
             >
@@ -79,11 +79,11 @@ export function AppLayout() {
                 onChange={(e) => setKeyword(e.target.value)}
               />
               <button
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white transition-colors hover:bg-white/15"
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white transition-colors hover:bg-white/15"
                 type="submit"
                 aria-label="搜索"
               >
-                <MagnifyingGlassIcon size={20} weight="bold" aria-hidden="true" />
+                <MagnifyingGlassIcon size={18} weight="bold" aria-hidden="true" />
               </button>
             </form>
             {/* 个人中心入口：所有屏宽统一用头像；未登录进登录页并记住来源 */}
@@ -91,7 +91,7 @@ export function AppLayout() {
               to={isAuthenticated ? '/dashboard' : authEntryPath()}
               state={isAuthenticated ? undefined : { from: pathname }}
               aria-label={isAuthenticated ? '个人中心' : '登录'}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-[#ff8fa8] to-accent text-sm font-bold text-white transition-transform can-hover:hover:scale-105"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-[#ff8fa8] to-accent text-sm font-bold text-white transition-transform can-hover:hover:scale-105"
             >
               {isAuthenticated && user
                 ? user.username.slice(0, 1).toUpperCase()

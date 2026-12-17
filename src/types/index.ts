@@ -17,13 +17,19 @@ export interface ApiError {
 /** 用户角色 */
 export type UserRole = 'user' | 'admin'
 
-/** 当前登录用户（POST /auth/login|register、GET /user/me） */
+/** 当前登录用户（POST /auth/login|register、GET /user/me 的公共字段） */
 export interface AuthUser {
   id: string
   username: string
   role: UserRole
   /** ISO 8601 时间 */
   createdAt: string
+}
+
+/** GET /api/user/me 的用户：比登录返回多了会员到期时间 */
+export interface MeUser extends AuthUser {
+  /** 毫秒时间戳，null 表示未开通；是否有效由前端结合 Date.now() 判断 */
+  membershipExpiresAt: number | null
 }
 
 /** Token 对（expiresIn / refreshExpiresIn 单位：秒） */
@@ -135,6 +141,48 @@ export interface HomeSection {
 export interface HomeFeed {
   banners: AdItem[]
   sections: HomeSection[]
+}
+
+/** 会员套餐（GET /api/membership/plans）：price 为币种最小单位，展示用 displayPrice */
+export interface MembershipPlan {
+  id: string
+  name: string
+  days: number
+  /** 币种最小单位整数（USD 为分），不要直接展示 */
+  price: number
+  currency: string
+  /** 展示价，如 "14.99" */
+  displayPrice: string
+}
+
+/** 会员订单状态 */
+export type OrderStatus = 'pending' | 'paid' | 'closed' | 'refunded'
+
+/** 会员订单（创建/查询订单返回） */
+export interface MembershipOrder {
+  id: string
+  status: OrderStatus
+  planId: string
+  planName: string
+  planDays: number
+  /** 币种最小单位整数 */
+  amount: number
+  currency: string
+  expiresAt: string
+  paidAt: string | null
+  createdAt: string
+}
+
+/** 支付载荷：html=渠道支付页 HTML，redirect=跳转地址 */
+export interface PayPayload {
+  mode: 'html' | 'redirect'
+  payload: string
+}
+
+/** 创建订单成功响应 data */
+export interface CreateOrderResult {
+  order: MembershipOrder
+  pay: PayPayload
 }
 
 /**

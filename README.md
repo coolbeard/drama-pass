@@ -27,7 +27,12 @@ bun run typecheck
 | 系统配置（分类、广告位） | `GET /api/config` |
 | 注册 / 登录 / 登出 | `POST /api/auth/register` `/login` `/logout` |
 | 刷新 Token | `POST /api/auth/refresh` |
+| 当前用户（含会员到期时间） | `GET /api/user/me` |
 | 收藏列表 / 添加 / 取消 | `GET/POST/DELETE /api/user/favorites` |
+| 会员套餐（无需登录） | `GET /api/membership/plans` |
+| 创建支付订单（仅传 planId） | `POST /api/membership/orders` |
+| 查询自己的订单 | `GET /api/membership/orders/{id}` |
+| 渠道支付页（页面非 API，免 Token） | `GET /pay/{orderId}` |
 
 响应统一为 `{ success, data }`，拆包在 `src/api/client.ts` 的拦截器里。
 
@@ -36,6 +41,8 @@ bun run typecheck
 **观看历史与续播进度**：后端未提供历史/进度接口，保存在浏览器 `localStorage`（`src/api/progress.ts`）。若后端后续补上接口，只需替换该文件。
 
 **收藏**：登录后走后端 `/api/user/favorites`，列表由 React Query 缓存共享（后端没有"是否已收藏"单查接口，统一以列表判定）；切换收藏为乐观更新，失败回滚。未登录点收藏会引导去登录。历史与收藏互相独立。
+
+**会员与支付**：套餐列表取 `/api/membership/plans`，`price` 是币种最小单位整数，界面展示 `displayPrice`。下单只传 `{ planId }`，价格由服务端决定。成功后跳 `GET /pay/{orderId}`（后端页面：`html` 模式输出渠道页、`redirect` 模式自动 302；免 Token、`no-store`，生产须 https 避免混合内容拦截）。**支付结果以后端渠道回调为准，前端不按支付页返回判定**：进入订阅页时重新拉 `/api/user/me`。会员有效性只看 `membershipExpiresAt`（毫秒时间戳）> `Date.now()`，无单独会员状态接口。登录/退出会清掉 `me` 缓存防串号。
 
 ## 页面与路由
 
@@ -56,7 +63,8 @@ src/
 ├── api/
 │   ├── client.ts     axios 实例 + {success,data} 拆包 + 401 静默刷新
 │   ├── drama.ts      视频列表/详情/配置/首页聚合（banner + 楼层）
-│   ├── auth.ts       注册/登录/登出
+│   ├── auth.ts       注册/登录/登出/当前用户（me）
+│   ├── membership.ts 会员套餐/下单/订单查询
 │   ├── token.ts      Token/用户快照/上次用户名的 localStorage 读写
 │   ├── favorites.ts  收藏（对齐 /api/user/favorites，需登录）
 │   └── progress.ts   本地观看进度（localStorage）
@@ -68,8 +76,9 @@ src/
 │       ├── HeroBanner.tsx       横屏广告 banner（分页按钮 + hover 浮现）
 │       └── SubPageHeader.tsx    子页面顶部栏
 ├── hooks/
-│   ├── useDramas.ts   列表/详情/首页/收藏等 TanStack Query hooks
-│   └── useAuth.ts     登录态
+│   ├── useDramas.ts      列表/详情/首页/收藏等 TanStack Query hooks
+│   ├── useAuth.ts        登录态
+│   └── useMembership.ts  套餐/me/下单 + 错误码文案映射
 ├── pages/             首页 / 播放页 / 登录注册 / 追剧清单 / 个人中心 / 订阅
 ├── store/
 │   ├── auth.ts        Zustand 登录态（用户快照）
@@ -84,6 +93,7 @@ src/
 - **首页楼层**：楼层编排来自后端 `GET /api/video/home`（`sections[].kind: manual|category`），前端按序渲染。每层横向单行滚动：手机拖动 + snap；PC（`md:can-hover` 纯 CSS 判断，不用 JS）一次展示整卡 + 半张预告，出血区只有翻页按钮可点、点卡片不进详情。卡片宽度按断点自适应 `calc((100% - gap)/N.5)`，不写死高度。
 - **卡片 hover**：放大 + 浮层详情封装在 `DramaCard` 内，向下生长（`origin-top`）占住标题空位；仅在 `@media (hover: hover)` 精确指针设备生效（自定义变体 `can-hover`），手机触屏不触发。
 - **无过渡页**：点卡片直接进播放页。选集：URL 带集数播该集；否则有进度接着播，没进度从第 1 集开始。进入后把集数写回地址栏。
+- **付费集解锁**：`isFree` 的集任何人可看，其余需有效会员（`/api/user/me` 的 `membershipExpiresAt > Date.now()`）。无权限点付费集弹订阅提示、不跳转；会员正常播放。选集网格标识：免费集无标记，付费集非会员显示锁、会员显示金色皇冠（未选中调淡、选中亮金）。会员态异步加载期间不写 URL、不初始化播放器，避免会员被短暂误判而回退到免费集。
 - **播放页布局**（仿 flextv.cc）：左侧播放器 + 叠在画面上的圆形上下集按钮（hover 出标签，首/末集禁用）；右侧标题、金色标签、3 行截断可展开的简介、6 列选集网格（当前集红框）。
 - **续播**：`HlsPlayer` 判断进度属于当前集时 seek 到上次位置；播放中每 5 秒回调进度存本地，退出补报。
 - **banner 跳转**：`linkUrl` 为 `/video/xx` 转站内播放页，`http(s)` 开新窗口。
@@ -92,6 +102,8 @@ src/
 
 ## 后端能力接入情况
 
-已接：首页楼层 `/api/video/home`、广告 `home_banner`、认证 `/api/auth/*`、收藏 `/api/user/favorites`。
+已接：首页楼层 `/api/video/home`、广告 `home_banner`、认证 `/api/auth/*`、当前用户 `/api/user/me`（会员态）、收藏 `/api/user/favorites`、会员订阅 `/api/membership/*` + 支付页 `/pay/{orderId}`。
 
-暂未用：点赞 `/api/user/likes`、`/api/user/me`、广告 `search_banner`/`feed`、聊天、反馈、事件埋点等（以 OpenAPI 为准）。
+暂未用：点赞 `/api/user/likes`、广告 `search_banner`/`feed`、聊天、反馈、事件埋点等（以 OpenAPI 为准）。
+
+生产部署注意：`/api` 与 `/pay` 都要转发到后端；支付页须 https。开发期 Vite 已代理这两条路径。

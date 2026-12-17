@@ -6,11 +6,13 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useCallback } from 'react'
 import { authApi } from '@/api/auth'
 import { useAuthStore } from '@/store/auth'
+import { membershipKeys } from '@/hooks/useMembership'
 import type { AuthResult, Credentials } from '@/types'
 
 /** 用户私有数据缓存：登录态变化时必须清空，避免串到下一个账号 */
 const clearPrivateCache = (queryClient: ReturnType<typeof useQueryClient>) => {
   queryClient.removeQueries({ queryKey: ['favorites'] })
+  queryClient.removeQueries({ queryKey: membershipKeys.me })
 }
 
 export function useAuth() {
