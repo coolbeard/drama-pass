@@ -334,7 +334,7 @@ export function WatchPage() {
   )
 
   return (
-    <div className="relative mx-auto grid h-dvh max-w-480 grid-cols-[1fr_400px] max-lg:grid-cols-1">
+    <div className="page-in relative mx-auto grid h-dvh max-w-480 grid-cols-[1fr_400px] max-lg:grid-cols-1">
       {/* 左：播放器占满整栏；PC 右侧上下集按钮，手机端右下抖音式操作栏 */}
       <div className="relative flex items-center justify-center bg-black">
         <div className="h-full w-full">

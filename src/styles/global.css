@@ -128,4 +128,22 @@
   }
 }
 
+/* 页面入场动画（元素派）：只让新挂载的页面内容淡入，静态框架（header / 侧栏）不参与。
+   与 View Transitions 无关——没有整页快照，所以不会出现整页变暗或抖动。
+   容器用 location.key 作 key，路由切换时重新挂载 → 动画自动播放一次。 */
+@keyframes page-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.page-in {
+  animation: page-in 180ms ease-out both;
+}
+
+/* 用户偏好减少动态效果时几乎瞬时完成 */
+@media (prefers-reduced-motion: reduce) {
+  .page-in {
+    animation-duration: 0.01ms;
+  }
+}
+
 /* 两行截断：Tailwind 自带 line-clamp-2，这里不再自定义 */

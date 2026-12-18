@@ -68,7 +68,7 @@ export function FeedbackPanel() {
       <h1 className="mb-5 hidden text-2xl font-bold lg:block">问题反馈</h1>
       <form
         onSubmit={handleSubmit}
-        className="mx-auto w-full max-w-xl rounded-2xl border border-line bg-surface p-5 lg:p-7"
+        className="w-full rounded-2xl border border-line bg-surface p-5 lg:p-7"
       >
         <p className="text-sm font-medium">反馈类型</p>
         <div className="mt-3 flex flex-wrap gap-2">
@@ -98,9 +98,9 @@ export function FeedbackPanel() {
           maxLength={300}
           rows={5}
           placeholder="请描述遇到的问题或建议，最多 300 字"
-          className={`${inputClass} mt-3 resize-none leading-relaxed`}
+          className={`${inputClass} mt-3 max-w-md resize-none leading-relaxed`}
         />
-        <p className="mt-1.5 text-right text-xs text-muted">{description.length}/300</p>
+        <p className="mt-1.5 max-w-md text-right text-xs text-muted">{description.length}/300</p>
 
         <p className="mt-4 text-xs leading-relaxed text-muted">
           提交后反馈将发送至后台，视频信息与账号由系统自动附带，无需填写。
@@ -109,7 +109,7 @@ export function FeedbackPanel() {
         <button
           type="submit"
           disabled={submit.isPending}
-          className="mt-6 w-full rounded-full bg-accent py-3 text-sm font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+          className="mt-6 w-full max-w-md rounded-full bg-accent py-3 text-sm font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
         >
           {submit.isPending ? '提交中...' : '提交反馈'}
         </button>

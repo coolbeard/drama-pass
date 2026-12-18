@@ -30,11 +30,11 @@ export default defineConfig({
     },
   },
   build: {
-    // 播放器 vendor 块体积较大但按需加载，提高阈值避免噪音警告
+    // 播放器 vendor 块体积较大，提高阈值避免噪音警告
     chunkSizeWarningLimit: 800,
     rollupOptions: {
       output: {
-        // 播放器库单独成块，便于缓存；首屏不加载
+        // 播放器库单独成块，便于长期缓存（随首屏一起加载）
         manualChunks(id) {
           if (id.includes('hls.js') || id.includes('artplayer')) {
             return 'player-vendor'

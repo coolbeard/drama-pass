@@ -85,7 +85,7 @@ export function AuthPage({ mode: initialMode }: { mode: Mode }) {
   const isLogin = mode === 'login'
 
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-bg px-[5vw] pb-[max(24px,env(safe-area-inset-bottom))] pt-[max(24px,env(safe-area-inset-top))]">
+    <div className="page-in flex min-h-dvh items-center justify-center bg-bg px-[5vw] pb-[max(24px,env(safe-area-inset-bottom))] pt-[max(24px,env(safe-area-inset-top))]">
       <div className="w-full max-w-md rounded-2xl border border-line bg-surface p-6 sm:p-8">
         <button
           onClick={() => navigate(from, { replace: true })}
@@ -129,6 +129,7 @@ export function AuthPage({ mode: initialMode }: { mode: Mode }) {
                     if (errors.username) setErrors((s) => ({ ...s, username: undefined }))
                   }}
                   aria-label="清除用户名"
+                  tabIndex={-1}
                   className="shrink-0 rounded-full p-0.5 text-muted transition-colors hover:bg-white/10 hover:text-ink"
                 >
                   <XIcon size={16} weight="bold" aria-hidden="true" />
@@ -160,6 +161,7 @@ export function AuthPage({ mode: initialMode }: { mode: Mode }) {
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
                 aria-label={showPassword ? '隐藏密码' : '显示密码'}
+                tabIndex={-1}
                 className="shrink-0 rounded-full p-0.5 text-muted transition-colors hover:bg-white/10 hover:text-ink"
               >
                 {showPassword

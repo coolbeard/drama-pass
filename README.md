@@ -57,7 +57,7 @@ bun run typecheck
 | `/watch/:dramaId`、`/watch/:dramaId/:episode` | 播放页（独立路由，不套 header，沉浸观看） |
 | `/login`、`/register` | 登录/注册（独立路由，不带 header；新用户优先注册页） |
 | `/watchlist` | 追剧清单：本地观看进度/续播列表 |
-| `/dashboard` | 个人中心：概览、收藏（后端同步）、历史（本地）、订阅、反馈（后端提交）面板；语言/设置/协议为占位面板 |
+| `/dashboard` | 个人中心：概览、收藏（后端同步）、历史（本地）、订阅、反馈（后端提交）、政策与隐私（3 文档 Tab）面板；语言/设置为占位面板 |
 
 非首页/播放页的子页面共用 `SubPageHeader`（无 banner 场景的顶部栏）。
 
@@ -88,7 +88,9 @@ src/
 │   ├── useMembership.ts  套餐/me/下单 + 错误码文案映射
 │   ├── useFeedback.ts    反馈提交 + 错误码文案映射
 │   └── useDocumentMeta.ts   浏览器 title + description（各叶子页面设置，离开还原）
-├── pages/             首页 / 播放页 / 登录注册 / 追剧清单 / 个人中心 / 订阅 / 反馈 / 支付结果页
+├── pages/             首页 / 播放页 / 登录注册 / 追剧清单 / 个人中心 / 订阅 / 反馈 / 政策隐私 / 支付结果页
+├── content/
+│   └── policies.ts    政策与隐私文档内容（模板，需法务审核后上线）
 ├── store/
 │   ├── auth.ts        Zustand 登录态（用户快照）
 │   └── player.ts      播放器偏好

@@ -60,7 +60,7 @@ export function PayResultPage() {
           : '正在向支付渠道确认结果，请勿关闭页面'
 
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-bg px-6 text-ink">
+    <div className="page-in flex min-h-dvh items-center justify-center bg-bg px-6 text-ink">
       <div className="w-full max-w-md rounded-2xl border border-line bg-surface p-8 text-center">
         <div className="mx-auto flex h-24 items-center justify-center">{icon}</div>
         <h1 className="mt-2 text-xl font-bold">{orderId ? STATUS_TEXT[status ?? 'pending'] : '未找到订单'}</h1>

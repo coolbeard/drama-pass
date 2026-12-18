@@ -16,6 +16,7 @@ import {
   GearIcon,
   StarIcon,
   TranslateIcon,
+  UserIcon,
 } from '@phosphor-icons/react'
 import { useFavorites, useProgressList } from '@/hooks/useDramas'
 import { useMe } from '@/hooks/useMembership'
@@ -116,7 +117,11 @@ function UserCard({ showHint }: { showHint: (msg: string) => void }) {
 
       <div className="relative flex items-center gap-3.5">
         <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white/20 text-2xl font-bold text-white ring-2 ring-white/40">
-          {isAuthenticated && user ? user.username.slice(0, 1).toUpperCase() : 'D'}
+          {isAuthenticated && user ? (
+            user.username.slice(0, 1).toUpperCase()
+          ) : (
+            <UserIcon size={32} weight="fill" className="text-white/80" aria-hidden="true" />
+          )}
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-base font-semibold">{isAuthenticated && user ? user.username : '未登录'}</p>
@@ -246,10 +251,13 @@ export function DashboardPage() {
         </div>
       </aside>
 
-      {/* 主区：手机二级页统一用 SubPageHeader，PC 由左侧菜单导航 */}
+      {/* 主区：手机二级页统一用 SubPageHeader，PC 由左侧菜单导航。
+          key=pathname 让切子菜单时只有内容重挂载播放淡入，左侧栏不动。 */}
       <section className="min-w-0 flex-1">
         {!isIndex && <SubPageHeader title={subTitleOf(pathname)} />}
-        <Outlet />
+        <div key={pathname} className="page-in">
+          <Outlet />
+        </div>
       </section>
 
       {hint && (
@@ -363,14 +371,14 @@ export function PlaceholderPanel({ menuKey }: { menuKey: DashboardMenuKey }) {
   const item = DASHBOARD_MENU.find((m) => m.key === menuKey)
   useDocumentMeta(item?.label)
   return (
-    <div className="flex min-h-80 items-center justify-center">
-      <div className="w-full max-w-md rounded-2xl border border-line bg-surface p-10 text-center">
-        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-white/5 text-muted">
+    <>
+      <h1 className="mb-5 hidden text-2xl font-bold lg:block">{item?.label}</h1>
+      <div className="w-full rounded-2xl border border-line bg-surface p-5 lg:p-7">
+        <span className="flex h-14 w-14 items-center justify-center rounded-full bg-white/5 text-muted">
           {item?.icon}
         </span>
-        <h1 className="mt-4 text-lg font-semibold">{item?.label}</h1>
-        <p className="mt-2 text-sm text-muted">功能开发中，敬请期待</p>
+        <p className="mt-4 text-sm text-muted">功能开发中，敬请期待</p>
       </div>
-    </div>
+    </>
   )
 }

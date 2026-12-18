@@ -12,7 +12,7 @@ export function WatchlistPage() {
 
   if (isLoading) {
     return (
-      <div className="mx-auto max-w-300 px-6 py-10">
+      <div className="page-in mx-auto max-w-300 px-6 py-10">
         <p className="py-12 text-center text-muted">加载中...</p>
       </div>
     )
@@ -20,7 +20,7 @@ export function WatchlistPage() {
 
   if (!list?.length) {
     return (
-      <div className="mx-auto max-w-300 px-6 py-10">
+      <div className="page-in mx-auto max-w-300 px-6 py-10">
         <h1 className="mb-2 text-3xl">我的追剧</h1>
         <p className="py-12 text-center text-muted">还没有观看记录，去看一部吧</p>
         <Link className="inline-block rounded-lg bg-accent px-5 py-2.5 text-sm text-white transition-colors hover:bg-accent-hover" to="/">

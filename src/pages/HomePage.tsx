@@ -145,7 +145,7 @@ export function HomePage() {
     'grid grid-cols-8 gap-5 max-[1590px]:grid-cols-7 max-[1380px]:grid-cols-6 max-[1180px]:grid-cols-5 max-[1024px]:grid-cols-4 max-[720px]:gap-2 max-[512px]:grid-cols-3'
 
   return (
-    <div className="pb-20">
+    <div className="page-in pb-20">
       {!searchingNow &&
         (isLoading || !feed ? (
           <div className="flex min-h-75 items-center justify-center">
