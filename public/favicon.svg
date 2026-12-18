@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 220" width="220" height="220">
+  <defs>
+    <!-- 裁剪区域：将长投影限制在主圆形内部 -->
+    <clipPath id="main-circle-clip">
+      <circle cx="122" cy="118" r="78" />
+    </clipPath>
+
+    <!-- 渐变长投影，增强扁平化立体感 -->
+    <linearGradient id="long-shadow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#B90808" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="#D90B0B" stop-opacity="0.05" />
+    </linearGradient>
+
+    <!-- 粒子连接处的柔和凹陷融合遮罩 -->
+    <mask id="liquid-cutouts">
+      <rect width="220" height="220" fill="#FFFFFF" />
+      <!-- 挖出粒子与主圆之间的液态融合缺口 -->
+      <circle cx="88" cy="48" r="9" fill="#000000" />
+      <circle cx="84" cy="75" r="11" fill="#000000" />
+      <circle cx="62" cy="96" r="12" fill="#000000" />
+      <circle cx="48" cy="122" r="8" fill="#000000" />
+    </mask>
+  </defs>
+
+  <!-- 1. 主体红色图形（应用液态边缘挖空遮罩） -->
+  <g mask="url(#liquid-cutouts)">
+    <!-- 主圆形底色 -->
+    <circle cx="122" cy="118" r="78" fill="#F21818" />
+
+    <!-- 播放键向右下角投射的 45° 长投影 -->
+    <polygon
+      points="98,86 154,116 205,167 155,205 96,146"
+      fill="url(#long-shadow)"
+      clip-path="url(#main-circle-clip)"
+    />
+
+    <!-- 与主圆边缘粘连的近端大粒子 -->
+    <circle cx="101" cy="34" r="11" fill="#F21818" />
+    <circle cx="65" cy="54" r="16" fill="#F21818" />
+    <circle cx="43" cy="87" r="13" fill="#F21818" />
+    <circle cx="38" cy="114" r="9.5" fill="#F21818" />
+  </g>
+
+  <!-- 2. 左上角独立飞散的外部小圆点（不受凹陷遮罩影响） -->
+  <circle cx="77" cy="24" r="8.5" fill="#F21818" />
+  <circle cx="46" cy="26" r="5.5" fill="#F21818" />
+  <circle cx="29" cy="59" r="7.5" fill="#F21818" />
+  <circle cx="21" cy="109" r="5.5" fill="#F21818" />
+
+  <!-- 3. 中央圆角白色播放三角形 -->
+  <path
+    d="M 98 92 Q 98 85 104 88.5 L 151 114.5 Q 157 118 151 121.5 L 104 147.5 Q 98 151 98 144 Z"
+    fill="#FFFFFF"
+  />
+</svg>
