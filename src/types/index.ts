@@ -186,6 +186,35 @@ export interface CreateOrderResult {
 }
 
 /**
+ * 问题反馈（POST /api/feedback）
+ * 后端 type 是自由字符串（非空、≤20 字），不做枚举校验，只作消息前缀；故分类由前端定义。
+ */
+export const FEEDBACK_TYPES = [
+  '播放问题',
+  '内容错误',
+  '剧集缺失',
+  '功能建议',
+  '其他',
+] as const
+
+export type FeedbackType = (typeof FEEDBACK_TYPES)[number]
+
+/** 提交反馈请求体：type/description 必填，其余可选 */
+export interface CreateFeedbackPayload {
+  type: FeedbackType
+  description: string
+  videoId?: number
+  episode?: number
+  systemInfo?: string
+}
+
+/** 提交反馈成功响应 data */
+export interface FeedbackResult {
+  id: number
+  createdAt: string
+}
+
+/**
  * 本地观看进度（后端未提供历史接口，存 localStorage）
  */
 export interface WatchProgress {

@@ -2,7 +2,7 @@
  * 个人中心：参考 ReelShort dashboard
  * PC：左侧用户信息 + 订阅卡 + 菜单，右侧由 Outlet 渲染，/dashboard 默认进观看历史。
  * 手机：/dashboard 是外层设置首页（用户信息 + 菜单列表），点某项进子路由，子页带返回头。
- * 收藏 / 历史为真实列表，语言 / 设置 / 反馈 / 政策占位，登录与订阅只做提示。
+ * 收藏 / 历史 / 反馈为真实功能，语言 / 设置 / 政策占位，登录与订阅只做提示。
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
@@ -25,6 +25,7 @@ import { authEntryPath } from '@/api/token'
 import { DramaCard } from '@/components/common/DramaCard'
 import { SubPageHeader } from '@/components/common/SubPageHeader'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
+import { Empty } from '@/components/common/Empty'
 
 /** 手机二级页标题：根据当前子路由从菜单里取，避免每个面板重复写返回栏 */
 function subTitleOf(pathname: string) {
@@ -220,34 +221,6 @@ function MenuList() {
         </NavLink>
       ))}
     </nav>
-  )
-}
-
-function Empty({
-  icon,
-  text,
-  actionText = '去发现',
-  actionTo = '/',
-  actionState,
-}: {
-  icon: ReactNode
-  text: string
-  actionText?: string
-  actionTo?: string
-  actionState?: { from: string }
-}) {
-  return (
-    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-line py-20 text-center">
-      <span className="text-muted/60">{icon}</span>
-      <p className="mt-4 text-sm text-muted">{text}</p>
-      <Link
-        to={actionTo}
-        state={actionState}
-        className="mt-4 rounded-lg bg-accent px-5 py-2 text-sm font-semibold text-white transition-colors hover:bg-accent-hover"
-      >
-        {actionText}
-      </Link>
-    </div>
   )
 }
 

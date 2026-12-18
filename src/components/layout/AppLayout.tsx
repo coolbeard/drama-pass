@@ -1,7 +1,7 @@
 /** 全局布局：顶部导航（渐变 header + 搜索） + 内容出口 */
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { MagnifyingGlassIcon, UserCircleIcon } from '@phosphor-icons/react'
+import { MagnifyingGlassIcon, UserIcon } from '@phosphor-icons/react'
 import { useAuthStore } from '@/store/auth'
 import { authEntryPath } from '@/api/token'
 
@@ -92,11 +92,11 @@ export function AppLayout() {
               to={isAuthenticated ? '/dashboard' : authEntryPath()}
               state={isAuthenticated ? undefined : { from: pathname }}
               aria-label={isAuthenticated ? '个人中心' : '登录'}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-[#ff8fa8] to-accent text-sm font-bold text-white transition-transform can-hover:hover:scale-105"
+              className="flex h-10 w-10 overflow-hidden shrink-0 items-center justify-center rounded-full bg-linear-to-br from-[#ff8fa8] to-accent text-sm font-bold text-white transition-transform can-hover:hover:scale-105"
             >
               {isAuthenticated && user
                 ? user.username.slice(0, 1).toUpperCase()
-                : <UserCircleIcon size={22} weight="fill" aria-hidden="true" />}
+                : <UserIcon className='w-6 h-6 text-white/50'  weight="fill" aria-hidden="true" />}
             </Link>
           </div>
         </div>

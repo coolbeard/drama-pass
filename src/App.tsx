@@ -26,6 +26,9 @@ const DashboardHome = lazy(() => dashboardModule().then((m) => ({ default: m.Das
 const FavoritesPanel = lazy(() => dashboardModule().then((m) => ({ default: m.FavoritesPanel })))
 const HistoryPanel = lazy(() => dashboardModule().then((m) => ({ default: m.HistoryPanel })))
 const PlaceholderPanel = lazy(() => dashboardModule().then((m) => ({ default: m.PlaceholderPanel })))
+const FeedbackPanel = lazy(() =>
+  import('@/pages/FeedbackPage').then((m) => ({ default: m.FeedbackPanel })),
+)
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -61,7 +64,7 @@ export default function App() {
                 <Route path="subscribe" element={<SubscribePanel />} />
                 <Route path="language" element={<PlaceholderPanel menuKey="language" />} />
                 <Route path="settings" element={<PlaceholderPanel menuKey="settings" />} />
-                <Route path="feedback" element={<PlaceholderPanel menuKey="feedback" />} />
+                <Route path="feedback" element={<FeedbackPanel />} />
                 <Route path="policy" element={<PlaceholderPanel menuKey="policy" />} />
               </Route>
               <Route path="*" element={<HomePage />} />

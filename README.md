@@ -32,6 +32,7 @@ bun run typecheck
 | 会员套餐（无需登录） | `GET /api/membership/plans` |
 | 创建支付订单（仅传 planId） | `POST /api/membership/orders` |
 | 查询自己的订单 | `GET /api/membership/orders/{id}` |
+| 提交问题反馈（需登录） | `POST /api/feedback` |
 | 渠道支付页（页面非 API，免 Token） | `GET /pay/{orderId}` |
 
 响应统一为 `{ success, data }`，拆包在 `src/api/client.ts` 的拦截器里。
@@ -41,6 +42,8 @@ bun run typecheck
 **观看历史与续播进度**：后端未提供历史/进度接口，保存在浏览器 `localStorage`（`src/api/progress.ts`）。若后端后续补上接口，只需替换该文件。
 
 **收藏**：登录后走后端 `/api/user/favorites`，列表由 React Query 缓存共享（后端没有"是否已收藏"单查接口，统一以列表判定）；切换收藏为乐观更新，失败回滚。未登录点收藏会引导去登录。历史与收藏互相独立。收藏图标全站统一用金色五角星（StarIcon，收藏态 `#ffc53d`），与评分/标签的金色系一致。
+
+**问题反馈**：`/dashboard/feedback` 提交到 `POST /api/feedback`（需登录）。`type` 是自由字符串（非空、≤20 字），后端不校验枚举、只作消息前缀，故分类由前端定义（`FEEDBACK_TYPES`：播放问题/内容错误/剧集缺失/功能建议/其他）；`description` 必填（≤300 字），另带 `videoId`/`episode`/`systemInfo` 可选字段（前端自动填 UA 前 100 字）。视频标题、昵称、IP 由服务端补齐。错误码 `429` 限流、`503` 后台频道未配置，均有专门文案。若以后要按类型筛选统计，需后端把 `type` 改为枚举并单独存字段。
 
 **会员与支付**：套餐列表取 `/api/membership/plans`，`price` 是币种最小单位整数，界面展示 `displayPrice`。下单传 `{ planId, returnUrl? }`（价格由服务端决定），`returnUrl` 为支付完成后浏览器同步跳回的展示页地址。成功后在**新窗口**打开 `GET /pay/{orderId}`（PC 为收银台尺寸小窗口、移动端降级为新页面；下单前同步开窗避免被拦截，失败则关闭）。该页是后端页面：`html` 模式输出渠道页、`redirect` 模式自动 302；免 Token、`no-store`，生产须 https 避免混合内容拦截。
 
@@ -54,7 +57,7 @@ bun run typecheck
 | `/watch/:dramaId`、`/watch/:dramaId/:episode` | 播放页（独立路由，不套 header，沉浸观看） |
 | `/login`、`/register` | 登录/注册（独立路由，不带 header；新用户优先注册页） |
 | `/watchlist` | 追剧清单：本地观看进度/续播列表 |
-| `/dashboard` | 个人中心：概览、收藏（后端同步）、历史（本地）、订阅面板；语言/设置/反馈/协议为占位面板 |
+| `/dashboard` | 个人中心：概览、收藏（后端同步）、历史（本地）、订阅、反馈（后端提交）面板；语言/设置/协议为占位面板 |
 
 非首页/播放页的子页面共用 `SubPageHeader`（无 banner 场景的顶部栏）。
 
@@ -67,6 +70,7 @@ src/
 │   ├── drama.ts      视频列表/详情/配置/首页聚合（banner + 楼层）
 │   ├── auth.ts       注册/登录/登出/当前用户（me）
 │   ├── membership.ts 会员套餐/下单/订单查询
+│   ├── feedback.ts  问题反馈提交（POST /api/feedback）
 │   ├── token.ts      Token/用户快照/上次用户名的 localStorage 读写
 │   ├── favorites.ts  收藏（对齐 /api/user/favorites，需登录）
 │   └── progress.ts   本地观看进度（localStorage）
@@ -76,13 +80,15 @@ src/
 │   └── common/
 │       ├── DramaCard.tsx        剧集卡片（hover 放大/浮层全站统一封装）
 │       ├── HeroBanner.tsx       横屏广告 banner（分页按钮 + hover 浮现）
-│       └── SubPageHeader.tsx    子页面顶部栏
+│       ├── SubPageHeader.tsx    子页面顶部栏
+│       └── Empty.tsx            通用空状态（图标 + 文案 + 行动按钮）
 ├── hooks/
 │   ├── useDramas.ts      列表/详情/首页/收藏等 TanStack Query hooks
 │   ├── useAuth.ts        登录态
 │   ├── useMembership.ts  套餐/me/下单 + 错误码文案映射
+│   ├── useFeedback.ts    反馈提交 + 错误码文案映射
 │   └── useDocumentMeta.ts   浏览器 title + description（各叶子页面设置，离开还原）
-├── pages/             首页 / 播放页 / 登录注册 / 追剧清单 / 个人中心 / 订阅 / 支付结果页
+├── pages/             首页 / 播放页 / 登录注册 / 追剧清单 / 个人中心 / 订阅 / 反馈 / 支付结果页
 ├── store/
 │   ├── auth.ts        Zustand 登录态（用户快照）
 │   └── player.ts      播放器偏好
@@ -105,8 +111,8 @@ src/
 
 ## 后端能力接入情况
 
-已接：首页楼层 `/api/video/home`、广告 `home_banner`、认证 `/api/auth/*`、当前用户 `/api/user/me`（会员态）、收藏 `/api/user/favorites`、会员订阅 `/api/membership/*` + 支付页 `/pay/{orderId}`。
+已接：首页楼层 `/api/video/home`、广告 `home_banner`、认证 `/api/auth/*`、当前用户 `/api/user/me`（会员态）、收藏 `/api/user/favorites`、会员订阅 `/api/membership/*` + 支付页 `/pay/{orderId}`、问题反馈 `/api/feedback`。
 
-暂未用：点赞 `/api/user/likes`、广告 `search_banner`/`feed`、聊天、反馈、事件埋点等（以 OpenAPI 为准）。
+暂未用：点赞 `/api/user/likes`、广告 `search_banner`/`feed`、聊天、事件埋点等（以 OpenAPI 为准）。
 
 生产部署注意：`/api` 与 `/pay/{orderId}` 转发到后端，但 **`/pay/result` 必须留给前端 SPA**（returnUrl 回跳落点，别被 `/pay` 通配抢走）；支付页须 https。开发期 Vite 已用 bypass 排除 `/pay/result`。
