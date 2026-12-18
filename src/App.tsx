@@ -11,11 +11,12 @@ import {
   DashboardHome,
   FavoritesPanel,
   HistoryPanel,
-  PlaceholderPanel,
 } from '@/pages/DashboardPage'
 import { SubscribePanel } from '@/pages/SubscribePage'
 import { FeedbackPanel } from '@/pages/FeedbackPage'
 import { PolicyPanel } from '@/pages/PolicyPage'
+import { SettingsPanel } from '@/pages/SettingsPage'
+import { LanguagePanel } from '@/pages/LanguagePage'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -52,8 +53,8 @@ const router = createBrowserRouter([
           { path: 'favorites', element: <FavoritesPanel /> },
           { path: 'history', element: <HistoryPanel /> },
           { path: 'subscribe', element: <SubscribePanel /> },
-          { path: 'language', element: <PlaceholderPanel menuKey="language" /> },
-          { path: 'settings', element: <PlaceholderPanel menuKey="settings" /> },
+          { path: 'language', element: <LanguagePanel /> },
+          { path: 'settings', element: <SettingsPanel /> },
           { path: 'feedback', element: <FeedbackPanel /> },
           { path: 'policy', element: <PolicyPanel /> },
         ],

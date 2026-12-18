@@ -1,6 +1,6 @@
 /**
  * 登录 / 注册页：同一页面切换两种模式，深色主题与站内一致。
- * 校验规则对齐后端 validators（用户名 3-32 位字母/数字/下划线，密码 8-128 位）。
+ * 本站只用邮箱注册登录：邮箱格式 + 密码至少 8 位（上限由后端校验）。
  * 成功后回到来源页（location.state.from）或首页。
  */
 import { useState, type FormEvent } from 'react'
@@ -8,10 +8,10 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import {
   CaretLeftIcon,
+  EnvelopeIcon,
   EyeIcon,
   EyeSlashIcon,
   LockKeyIcon,
-  UserIcon,
   XIcon,
 } from '@phosphor-icons/react'
 import { useAuth } from '@/hooks/useAuth'
@@ -19,14 +19,14 @@ import { ApiRequestError } from '@/api/client'
 import { tokenStore } from '@/api/token'
 
 type Mode = 'login' | 'register'
-type FieldErrors = { username?: string; password?: string }
+type FieldErrors = { email?: string; password?: string }
 
 /** 后端错误码 → 友好文案 */
 function messageOf(error: unknown, fallback: string): string {
   if (error instanceof ApiRequestError) {
     const map: Record<string, string> = {
-      INVALID_CREDENTIALS: '用户名或密码错误',
-      USERNAME_TAKEN: '用户名已被占用',
+      INVALID_CREDENTIALS: '邮箱或密码错误',
+      EMAIL_TAKEN: '该邮箱已被注册',
       REGISTRATION_DISABLED: '注册已关闭，请联系管理员',
       RATE_LIMITED: '请求过于频繁，请稍后再试',
       ACCOUNT_DISABLED: '账号已被禁用',
@@ -37,9 +37,13 @@ function messageOf(error: unknown, fallback: string): string {
   return fallback
 }
 
+/** 邮箱格式：非空、无空格、@ 前后有内容且含点号，长度 ≤254（对齐后端 max=254） */
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const isEmail = (v: string) => v.length <= 254 && EMAIL_RE.test(v)
+
 export function AuthPage({ mode: initialMode }: { mode: Mode }) {
   const [mode, setMode] = useState<Mode>(initialMode)
-  const [username, setUsername] = useState(() => tokenStore.getLastUsername() ?? '')
+  const [email, setEmail] = useState(() => tokenStore.getLastEmail() ?? '')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [errors, setErrors] = useState<FieldErrors>({})
@@ -61,21 +65,21 @@ export function AuthPage({ mode: initialMode }: { mode: Mode }) {
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault()
     if (submitting) return
-    const name = username.trim()
+    const mail = email.trim()
     const nextErrors: FieldErrors = {}
-    if (!/^[a-zA-Z0-9_]{3,32}$/.test(name)) {
-      nextErrors.username = '用户名需为 3-32 位字母、数字或下划线'
+    if (!isEmail(mail)) {
+      nextErrors.email = '请输入有效的邮箱地址'
     }
-    if (password.length < 8 || password.length > 128) {
-      nextErrors.password = '密码需为 8-128 位'
+    if (password.length < 8) {
+      nextErrors.password = '密码至少 8 位'
     }
     setErrors(nextErrors)
     setFailure(null)
     if (Object.keys(nextErrors).length) return
 
     try {
-      if (mode === 'login') await login({ username: name, password })
-      else await register({ username: name, password })
+      if (mode === 'login') await login({ email: mail, password })
+      else await register({ email: mail, password })
       navigate(from, { replace: true })
     } catch (err) {
       setFailure(messageOf(err, mode === 'login' ? '登录失败，请稍后重试' : '注册失败，请稍后重试'))
@@ -85,8 +89,8 @@ export function AuthPage({ mode: initialMode }: { mode: Mode }) {
   const isLogin = mode === 'login'
 
   return (
-    <div className="page-in flex min-h-dvh items-center justify-center bg-bg px-[5vw] pb-[max(24px,env(safe-area-inset-bottom))] pt-[max(24px,env(safe-area-inset-top))]">
-      <div className="w-full max-w-md rounded-2xl border border-line bg-surface p-6 sm:p-8">
+    <div className="flex min-h-dvh items-start justify-center bg-bg sm:items-center">
+      <div className="page-in w-full max-w-md px-6 py-14 sm:rounded-2xl sm:border sm:border-line sm:bg-surface sm:px-8 sm:py-8">
         <button
           onClick={() => navigate(from, { replace: true })}
           aria-label="返回"
@@ -99,36 +103,38 @@ export function AuthPage({ mode: initialMode }: { mode: Mode }) {
           {isLogin ? '欢迎回来' : '创建账号'}
         </h1>
         <p className="mt-2 text-sm text-muted">
-          {isLogin ? '登录后即可解锁会员、同步收藏与观看记录' : '注册账号，畅享全站短剧'}
+          {isLogin ? '登录后即可解锁会员、同步收藏与观看记录' : '用邮箱注册，畅享全站短剧'}
         </p>
 
         <form onSubmit={onSubmit} className="mt-7 flex flex-col gap-4" noValidate>
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-muted" htmlFor="username">
-              用户名
+            <label className="mb-1.5 block text-xs font-medium text-muted" htmlFor="email">
+              邮箱
             </label>
             <div className="flex h-12 items-center gap-2.5 rounded-xl border border-line bg-surface-2 px-4 focus-within:border-accent">
-              <UserIcon size={20} className="shrink-0 text-muted" aria-hidden="true" />
+              <EnvelopeIcon size={20} className="shrink-0 text-muted" aria-hidden="true" />
               <input
-                id="username"
-                value={username}
+                id="email"
+                type="email"
+                value={email}
                 onChange={(e) => {
-                  setUsername(e.target.value)
-                  if (errors.username) setErrors((s) => ({ ...s, username: undefined }))
+                  setEmail(e.target.value)
+                  if (errors.email) setErrors((s) => ({ ...s, email: undefined }))
                 }}
-                autoComplete="username"
+                autoComplete="email"
                 autoCapitalize="none"
-                placeholder="3-32 位字母、数字或下划线"
+                inputMode="email"
+                placeholder="请输入邮箱地址"
                 className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted/60"
               />
-              {username && (
+              {email && (
                 <button
                   type="button"
                   onClick={() => {
-                    setUsername('')
-                    if (errors.username) setErrors((s) => ({ ...s, username: undefined }))
+                    setEmail('')
+                    if (errors.email) setErrors((s) => ({ ...s, email: undefined }))
                   }}
-                  aria-label="清除用户名"
+                  aria-label="清除邮箱"
                   tabIndex={-1}
                   className="shrink-0 rounded-full p-0.5 text-muted transition-colors hover:bg-white/10 hover:text-ink"
                 >
@@ -136,7 +142,7 @@ export function AuthPage({ mode: initialMode }: { mode: Mode }) {
                 </button>
               )}
             </div>
-            {errors.username && <p className="mt-1.5 text-xs text-accent">{errors.username}</p>}
+            {errors.email && <p className="mt-1.5 text-xs text-accent">{errors.email}</p>}
           </div>
 
           <div>
@@ -154,7 +160,7 @@ export function AuthPage({ mode: initialMode }: { mode: Mode }) {
                   if (errors.password) setErrors((s) => ({ ...s, password: undefined }))
                 }}
                 autoComplete={isLogin ? 'current-password' : 'new-password'}
-                placeholder="8-128 位密码"
+                placeholder="请输入密码"
                 className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted/60"
               />
               <button

@@ -21,6 +21,8 @@ export type UserRole = 'user' | 'admin'
 export interface AuthUser {
   id: string
   username: string
+  /** 注册可只用邮箱，后端按邮箱前缀生成 username；未绑定邮箱时为 null */
+  email: string | null
   role: UserRole
   /** ISO 8601 时间 */
   createdAt: string
@@ -46,10 +48,32 @@ export interface AuthResult extends TokenPair {
   user: AuthUser
 }
 
-/** 登录 / 注册请求体 */
+/** 登录 / 注册请求体：本站只用邮箱注册登录（后端也支持用户名，此入口不暴露） */
 export interface Credentials {
-  username: string
+  email: string
   password: string
+}
+
+/** 修改邮箱请求体 PATCH /api/user/email：需验证当前密码 */
+export interface ChangeEmailPayload {
+  password: string
+  email: string
+}
+
+/** 修改邮箱成功响应 data */
+export interface ChangeEmailResult {
+  email: string
+}
+
+/** 修改密码请求体 PATCH /api/user/password */
+export interface ChangePasswordPayload {
+  currentPassword: string
+  newPassword: string
+}
+
+/** 修改密码成功响应 data */
+export interface ChangePasswordResult {
+  passwordChanged: true
 }
 
 /** 刷新 Token 响应数据（仅 Token 对，不含 user） */

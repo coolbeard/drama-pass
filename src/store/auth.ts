@@ -13,6 +13,8 @@ interface AuthState {
   setAuth: (result: AuthResult) => void
   /** 无感刷新拿到新 access token 后更新（user 不变） */
   setAccessToken: (token: string) => void
+  /** 修改邮箱成功后同步本地用户快照 */
+  updateUserEmail: (email: string) => void
   logout: () => void
   /** 启动时从 localStorage 恢复 */
   hydrate: () => void
@@ -30,6 +32,12 @@ export const useAuthStore = create<AuthState>((set) => ({
   setAccessToken: (token) => {
     localStorage.setItem('access_token', token)
     set({ isAuthenticated: true })
+  },
+
+  updateUserEmail: (email) => {
+    tokenStore.updateUserEmail(email)
+    const user = useAuthStore.getState().user
+    if (user) set({ user: { ...user, email } })
   },
 
   logout: () => {

@@ -25,9 +25,11 @@ bun run typecheck
 | 短剧分页列表（分类/关键词筛选） | `GET /api/video` |
 | 短剧详情（含分集 m3u8 列表） | `GET /api/video/{id}?source=home` |
 | 系统配置（分类、广告位） | `GET /api/config` |
-| 注册 / 登录 / 登出 | `POST /api/auth/register` `/login` `/logout` |
+| 邮箱注册 / 登录 / 登出 | `POST /api/auth/register` `/login` `/logout` |
 | 刷新 Token | `POST /api/auth/refresh` |
-| 当前用户（含会员到期时间） | `GET /api/user/me` |
+| 当前用户（含邮箱、会员到期时间） | `GET /api/user/me` |
+| 修改邮箱（需验证当前密码） | `PATCH /api/user/email` |
+| 修改密码（需验证当前密码） | `PATCH /api/user/password` |
 | 收藏列表 / 添加 / 取消 | `GET/POST/DELETE /api/user/favorites` |
 | 会员套餐（无需登录） | `GET /api/membership/plans` |
 | 创建支付订单（仅传 planId） | `POST /api/membership/orders` |
@@ -38,6 +40,10 @@ bun run typecheck
 响应统一为 `{ success, data }`，拆包在 `src/api/client.ts` 的拦截器里。
 
 **认证**：JWT。登录/注册成功后 access_token / refresh_token 存 `localStorage`（`src/api/token.ts`）；axios 请求拦截器自动带 `Bearer` 头，401 时用 refresh_token 静默续期——刷新期间其他 401 请求排队等待，拿到新 token 后各自重试一次（防循环）。
+
+**邮箱登录/注册**：本站只用邮箱（后端也支持用户名，前端不暴露）。注册仅传 `{ email, password }`，用户名由后端按邮箱前缀自动生成；登录传 `{ email, password }`。返回的用户快照含 `email`（可能为 null）。上次登录的邮箱记在 `localStorage`，用于回填和入口判断（老数据存的是用户名，兼容读取）。
+
+**账号安全**：`/dashboard/settings` 两块表单对接 `PATCH /api/user/email` 与 `/api/user/password`，都需验证当前密码。改邮箱成功后同步本地用户快照并刷新 `/user/me`；改密码成功后后端撤销其它设备会话，当前会话不受影响。错误码 `INVALID_PASSWORD`（当前密码错误）、`EMAIL_TAKEN`（邮箱被占用）有专门文案。
 
 **观看历史与续播进度**：后端未提供历史/进度接口，保存在浏览器 `localStorage`（`src/api/progress.ts`）。若后端后续补上接口，只需替换该文件。
 
@@ -55,9 +61,9 @@ bun run typecheck
 |---|---|
 | `/` | 首页：横屏广告 banner + 后端编排楼层（横向单行滚动）+ 最近更新网格 |
 | `/watch/:dramaId`、`/watch/:dramaId/:episode` | 播放页（独立路由，不套 header，沉浸观看） |
-| `/login`、`/register` | 登录/注册（独立路由，不带 header；新用户优先注册页） |
+| `/login`、`/register` | 邮箱登录/注册（独立路由，不带 header；新用户优先注册页） |
 | `/watchlist` | 追剧清单：本地观看进度/续播列表 |
-| `/dashboard` | 个人中心：概览、收藏（后端同步）、历史（本地）、订阅、反馈（后端提交）、政策与隐私（3 文档 Tab）面板；语言/设置为占位面板 |
+| `/dashboard` | 个人中心：概览、收藏（后端同步）、历史（本地）、订阅、反馈（后端提交）、设置（改邮箱/密码）、政策与隐私（3 文档 Tab）面板；语言为占位面板 |
 
 非首页/播放页的子页面共用 `SubPageHeader`（无 banner 场景的顶部栏）。
 
@@ -68,10 +74,10 @@ src/
 ├── api/
 │   ├── client.ts     axios 实例 + {success,data} 拆包 + 401 静默刷新
 │   ├── drama.ts      视频列表/详情/配置/首页聚合（banner + 楼层）
-│   ├── auth.ts       注册/登录/登出/当前用户（me）
+│   ├── auth.ts       注册/登录/登出/当前用户（me）/改邮箱/改密码
 │   ├── membership.ts 会员套餐/下单/订单查询
 │   ├── feedback.ts  问题反馈提交（POST /api/feedback）
-│   ├── token.ts      Token/用户快照/上次用户名的 localStorage 读写
+│   ├── token.ts      Token/用户快照/上次邮箱的 localStorage 读写
 │   ├── favorites.ts  收藏（对齐 /api/user/favorites，需登录）
 │   └── progress.ts   本地观看进度（localStorage）
 ├── components/
@@ -84,11 +90,11 @@ src/
 │       └── Empty.tsx            通用空状态（图标 + 文案 + 行动按钮）
 ├── hooks/
 │   ├── useDramas.ts      列表/详情/首页/收藏等 TanStack Query hooks
-│   ├── useAuth.ts        登录态
+│   ├── useAuth.ts        登录态 + 改邮箱/改密码
 │   ├── useMembership.ts  套餐/me/下单 + 错误码文案映射
 │   ├── useFeedback.ts    反馈提交 + 错误码文案映射
 │   └── useDocumentMeta.ts   浏览器 title + description（各叶子页面设置，离开还原）
-├── pages/             首页 / 播放页 / 登录注册 / 追剧清单 / 个人中心 / 订阅 / 反馈 / 政策隐私 / 支付结果页
+├── pages/             首页 / 播放页 / 登录注册 / 追剧清单 / 个人中心 / 订阅 / 反馈 / 设置 / 政策隐私 / 支付结果页
 ├── content/
 │   └── policies.ts    政策与隐私文档内容（模板，需法务审核后上线）
 ├── store/
@@ -113,7 +119,7 @@ src/
 
 ## 后端能力接入情况
 
-已接：首页楼层 `/api/video/home`、广告 `home_banner`、认证 `/api/auth/*`、当前用户 `/api/user/me`（会员态）、收藏 `/api/user/favorites`、会员订阅 `/api/membership/*` + 支付页 `/pay/{orderId}`、问题反馈 `/api/feedback`。
+已接：首页楼层 `/api/video/home`、广告 `home_banner`、认证 `/api/auth/*`（邮箱注册/登录）、当前用户 `/api/user/me`（邮箱 + 会员态）、改邮箱 `/api/user/email`、改密码 `/api/user/password`、收藏 `/api/user/favorites`、会员订阅 `/api/membership/*` + 支付页 `/pay/{orderId}`、问题反馈 `/api/feedback`。
 
 暂未用：点赞 `/api/user/likes`、广告 `search_banner`/`feed`、聊天、事件埋点等（以 OpenAPI 为准）。
 

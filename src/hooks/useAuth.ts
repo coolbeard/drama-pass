@@ -7,7 +7,12 @@ import { useCallback } from 'react'
 import { authApi } from '@/api/auth'
 import { useAuthStore } from '@/store/auth'
 import { membershipKeys } from '@/hooks/useMembership'
-import type { AuthResult, Credentials } from '@/types'
+import type {
+  AuthResult,
+  ChangeEmailPayload,
+  ChangePasswordPayload,
+  Credentials,
+} from '@/types'
 
 /** 用户私有数据缓存：登录态变化时必须清空，避免串到下一个账号 */
 const clearPrivateCache = (queryClient: ReturnType<typeof useQueryClient>) => {
@@ -46,6 +51,20 @@ export function useAuth() {
     },
   })
 
+  const updateUserEmail = useAuthStore((s) => s.updateUserEmail)
+  const changeEmailMutation = useMutation({
+    mutationFn: (payload: ChangeEmailPayload) => authApi.updateEmail(payload),
+    onSuccess: (result) => {
+      updateUserEmail(result.email)
+      queryClient.invalidateQueries({ queryKey: membershipKeys.me })
+    },
+  })
+
+  // 改密码成功后后端撤销其它会话，当前会话仍有效，本地登录态不用动
+  const changePasswordMutation = useMutation({
+    mutationFn: (payload: ChangePasswordPayload) => authApi.updatePassword(payload),
+  })
+
   const hydrate = useCallback(() => useAuthStore.getState().hydrate(), [])
 
   return {
@@ -55,9 +74,13 @@ export function useAuth() {
     login: loginMutation.mutateAsync,
     register: registerMutation.mutateAsync,
     logout: logoutMutation.mutateAsync,
+    changeEmail: changeEmailMutation.mutateAsync,
+    changePassword: changePasswordMutation.mutateAsync,
     isLoggingIn: loginMutation.isPending,
     isRegistering: registerMutation.isPending,
     isLoggingOut: logoutMutation.isPending,
+    isChangingEmail: changeEmailMutation.isPending,
+    isChangingPassword: changePasswordMutation.isPending,
     loginError: loginMutation.error,
     registerError: registerMutation.error,
   }

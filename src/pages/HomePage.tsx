@@ -58,7 +58,7 @@ function FloorRow({ title, items }: { title: string; items: VideoItem[] }) {
         {title}
       </h2>
       {/* 行全宽出血：左右拉到屏幕边（标题仍缩进），主流站的楼层都是通栏的 */}
-      <div className="group/floor relative mx-[-5vw] max-md:mx-[-4vw]">
+      <div className="group/floor relative -mx-5 sm:-mx-25">
         {/* pt-10/pb-16 留 hover 放大与阴影的溢出空间（卡片 origin-top 向下生长 + 50px blur 阴影，
             overflow 容器会裁剪，空间不足会切出硬边），负 margin 抵消，楼层间距不变。
             手机：overflow-x-auto + snap，原生拖动且松手吸附整卡；
@@ -66,7 +66,7 @@ function FloorRow({ title, items }: { title: string; items: VideoItem[] }) {
             通栏行不再吞掉垂直滚轮（原生丝滑滚动），横向移动只靠翻页按钮（scrollLeft 对 hidden 仍可编程） */}
         <div
           ref={scrollRef}
-          className="scrollbar-hide -mb-16 -mt-10 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-16 pl-[5vw] pt-10 scroll-smooth scroll-pl-[5vw] max-md:scroll-pl-[4vw] max-md:pl-[4vw] can-hover:snap-none can-hover:overflow-x-hidden"
+          className="scrollbar-hide -mb-16 -mt-10 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-16 pl-5 pt-10 scroll-smooth scroll-pl-5 sm:pl-25 sm:scroll-pl-25 can-hover:snap-none can-hover:overflow-x-hidden"
         >
           {items.map((video) => (
             <div
@@ -80,9 +80,14 @@ function FloorRow({ title, items }: { title: string; items: VideoItem[] }) {
           ))}
         </div>
 
-        {/* PC 出血区常驻边缘阴影（手机端不渲染）：显示条件 = 宽度 ≥ md 且鼠标设备，纯 CSS 媒体查询 */}
-        <div className="pointer-events-none absolute inset-y-0 left-0 z-10 hidden w-16 bg-linear-to-r from-bg to-transparent md:can-hover:block" />
-        <div className="pointer-events-none absolute inset-y-0 right-0 z-10 hidden w-16 bg-linear-to-l from-bg to-transparent md:can-hover:block" />
+        {/* PC 出血区边缘渐隐：只在对应方向还有被截断内容时才显示（canLeft/canRight）。
+            宽度与 gutter 对齐（w-25），避免初始状态把完整的第一张卡左侧压暗。手机端不渲染 */}
+        {canLeft && (
+          <div className="pointer-events-none absolute inset-y-0 left-0 z-10 hidden w-25 bg-linear-to-r from-bg to-transparent md:can-hover:block" />
+        )}
+        {canRight && (
+          <div className="pointer-events-none absolute inset-y-0 right-0 z-10 hidden w-25 bg-linear-to-l from-bg to-transparent md:can-hover:block" />
+        )}
 
         {/* 出血区点击拦截层：高度与父容器一致（不写死），覆盖左右露出的预告卡（宽度公式与卡片同源）。
             点击拦截层内非按钮区域不进详情也不翻页（防误点）；只有圆形翻页按钮本身可点击翻页。
@@ -90,7 +95,7 @@ function FloorRow({ title, items }: { title: string; items: VideoItem[] }) {
             按钮随鼠标移到这一行浮现、移走消失；手机/窄窗口不渲染 */}
         {canLeft && (
           <div
-            className="absolute left-0 top-0 z-20 hidden h-full w-[calc((100%-4vw)/5)] sm:w-[calc((100%-4vw)/7)] md:w-[calc((100%-5vw)/9)] lg:w-[calc((100%-5vw)/11)] xl:w-[calc((100%-5vw)/13)] 2xl:w-[calc((100%-5vw)/15)] md:can-hover:block"
+            className="absolute left-0 top-0 z-20 hidden h-full w-[calc((100%-2.5rem)/5)] sm:w-[calc((100%-3.5rem)/7)] md:w-[calc((100%-4.5rem)/9)] lg:w-[calc((100%-5.5rem)/11)] xl:w-[calc((100%-6.5rem)/13)] 2xl:w-[calc((100%-7.5rem)/15)] md:can-hover:block"
             onClickCapture={(e) => {
               if (!(e.target as HTMLElement).closest('button')) e.stopPropagation()
             }}
@@ -98,7 +103,7 @@ function FloorRow({ title, items }: { title: string; items: VideoItem[] }) {
             <button
               onClick={() => scrollByPage(-1)}
               aria-label="向左翻页"
-              className="absolute left-[1.5vw] top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white opacity-0 backdrop-blur-md transition-all duration-200 group-hover/floor:opacity-100 hover:bg-white/20"
+              className="absolute left-4 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white opacity-0 backdrop-blur-md transition-all duration-200 group-hover/floor:opacity-100 hover:bg-white/20"
             >
               <CaretLeftIcon size={28} weight="bold" aria-hidden="true" />
             </button>
@@ -106,7 +111,7 @@ function FloorRow({ title, items }: { title: string; items: VideoItem[] }) {
         )}
         {canRight && (
           <div
-            className="absolute right-0 top-0 z-20 hidden h-full w-[calc((100%-4vw)/5)] sm:w-[calc((100%-4vw)/7)] md:w-[calc((100%-5vw)/9)] lg:w-[calc((100%-5vw)/11)] xl:w-[calc((100%-5vw)/13)] 2xl:w-[calc((100%-5vw)/15)] md:can-hover:block"
+            className="absolute right-0 top-0 z-20 hidden h-full w-[calc((100%-2.5rem)/5)] sm:w-[calc((100%-3.5rem)/7)] md:w-[calc((100%-4.5rem)/9)] lg:w-[calc((100%-5.5rem)/11)] xl:w-[calc((100%-6.5rem)/13)] 2xl:w-[calc((100%-7.5rem)/15)] md:can-hover:block"
             onClickCapture={(e) => {
               if (!(e.target as HTMLElement).closest('button')) e.stopPropagation()
             }}
@@ -114,7 +119,7 @@ function FloorRow({ title, items }: { title: string; items: VideoItem[] }) {
             <button
               onClick={() => scrollByPage(1)}
               aria-label="向右翻页"
-              className="absolute right-[1.5vw] top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white opacity-0 backdrop-blur-md transition-all duration-200 group-hover/floor:opacity-100 hover:bg-white/20"
+              className="absolute right-4 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white opacity-0 backdrop-blur-md transition-all duration-200 group-hover/floor:opacity-100 hover:bg-white/20"
             >
               <CaretRightIcon size={28} weight="bold" aria-hidden="true" />
             </button>
@@ -155,7 +160,7 @@ export function HomePage() {
           <HeroBanner items={feed.banners} />
         ))}
 
-      <div className="mx-auto max-w-480 px-[5vw] pt-3 max-md:px-[4vw]">
+      <div className="mx-auto max-w-480 px-5 pt-3 sm:px-25">
         {searchingNow ? (
           <>
             <h2 className="mb-5 mt-2 text-[clamp(20px,1.8vw,26px)] font-bold leading-tight text-white">

@@ -2,7 +2,7 @@
  * 个人中心：参考 ReelShort dashboard
  * PC：左侧用户信息 + 订阅卡 + 菜单，右侧由 Outlet 渲染，/dashboard 默认进观看历史。
  * 手机：/dashboard 是外层设置首页（用户信息 + 菜单列表），点某项进子路由，子页带返回头。
- * 收藏 / 历史 / 反馈为真实功能，语言 / 设置 / 政策占位，登录与订阅只做提示。
+ * 收藏 / 历史 / 反馈 / 设置 / 语言 / 政策均为真实功能，登录与订阅只做提示。
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
@@ -242,7 +242,7 @@ export function DashboardPage() {
   useEffect(() => () => window.clearTimeout(hintTimer.current), [])
 
   return (
-    <div className="mx-auto flex min-h-[calc(100dvh-76px)] max-w-480 flex-col gap-6 px-[5vw] py-6 max-lg:min-h-dvh lg:flex-row lg:gap-8 lg:py-10">
+    <div className="mx-auto flex min-h-[calc(100dvh-76px)] max-w-480 flex-col gap-6 px-5 py-6 max-lg:min-h-dvh sm:px-25 lg:flex-row lg:gap-8 lg:py-10">
       {/* PC 侧栏：手机隐藏 */}
       <aside className="hidden shrink-0 lg:block lg:w-72">
         <UserCard showHint={showHint} />
@@ -251,10 +251,10 @@ export function DashboardPage() {
         </div>
       </aside>
 
-      {/* 主区：手机二级页统一用 SubPageHeader，PC 由左侧菜单导航。
+      {/* 主区：手机端个人中心（首页 + 二级页）统一用 SubPageHeader，PC 由左侧菜单导航。
           key=pathname 让切子菜单时只有内容重挂载播放淡入，左侧栏不动。 */}
       <section className="min-w-0 flex-1">
-        {!isIndex && <SubPageHeader title={subTitleOf(pathname)} />}
+        <SubPageHeader title={subTitleOf(pathname)} fallbackTo={isIndex ? '/' : '/dashboard'} />
         <div key={pathname} className="page-in">
           <Outlet />
         </div>
@@ -286,7 +286,6 @@ export function DashboardHome() {
 
   return (
     <>
-      <h1 className="mb-5 text-2xl font-bold">个人中心</h1>
       <div className="flex flex-col gap-4">
         <UserCard showHint={showHint} />
         <MenuList />
@@ -363,22 +362,6 @@ export function HistoryPanel() {
           text="还没有观看记录，去看一部吧"
         />
       )}
-    </>
-  )
-}
-
-export function PlaceholderPanel({ menuKey }: { menuKey: DashboardMenuKey }) {
-  const item = DASHBOARD_MENU.find((m) => m.key === menuKey)
-  useDocumentMeta(item?.label)
-  return (
-    <>
-      <h1 className="mb-5 hidden text-2xl font-bold lg:block">{item?.label}</h1>
-      <div className="w-full rounded-2xl border border-line bg-surface p-5 lg:p-7">
-        <span className="flex h-14 w-14 items-center justify-center rounded-full bg-white/5 text-muted">
-          {item?.icon}
-        </span>
-        <p className="mt-4 text-sm text-muted">功能开发中，敬请期待</p>
-      </div>
     </>
   )
 }

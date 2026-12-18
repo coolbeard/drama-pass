@@ -3,15 +3,14 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { MagnifyingGlassIcon, UserIcon } from '@phosphor-icons/react'
 import { useAuthStore } from '@/store/auth'
-import { authEntryPath } from '@/api/token'
 
 export function AppLayout() {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
   const user = useAuthStore((s) => s.user)
-  // 手机端 dashboard 二级页（个人中心内的页面）用页面自身的顶部返回栏，隐藏站点 header
-  const isDashboardSub = /^\/dashboard\/.+/.test(pathname)
+  // 手机端 dashboard 全部页面（个人中心首页 + 二级页）用页面自身的顶部返回栏，隐藏站点 header
+  const isDashboard = /^\/dashboard(\/|$)/.test(pathname)
   const [keyword, setKeyword] = useState('')
   // 滚动后给 header 实体背景，避免内容穿透、提升可读性
   const [scrolled, setScrolled] = useState(false)
@@ -41,7 +40,7 @@ export function AppLayout() {
       <header
         className={`fixed inset-x-0 top-0 z-50 h-16 border-b transition-[border-color] duration-300 lg:h-18 ${
           scrolled ? 'border-line' : 'border-transparent'
-        } ${isDashboardSub ? 'max-lg:hidden' : ''}`}
+        } ${isDashboard ? 'max-lg:hidden' : ''}`}
       >
         {/* 渐变层常驻；实体层用 opacity 淡入，避免背景类型切换时的透明闪帧 */}
         <div className="absolute inset-0 bg-linear-to-b from-black/80 to-transparent" />
@@ -50,7 +49,7 @@ export function AppLayout() {
             scrolled ? 'opacity-100' : 'opacity-0'
           }`}
         />
-        <div className="relative flex h-full items-center justify-between gap-3 px-[5vw] sm:gap-10">
+        <div className="relative flex h-full items-center justify-between gap-3 px-5 sm:gap-10 sm:px-25">
           {/* 左侧组 shrink-0：logo 不被右侧搜索框的 flex-1 挤压（窄屏曾重叠） */}
           <div className="flex shrink-0 items-center gap-10">
             <Link to="/" className="shrink-0 text-xl font-bold tracking-wide sm:text-2xl">
@@ -87,11 +86,10 @@ export function AppLayout() {
                 <MagnifyingGlassIcon size={18} weight="bold" aria-hidden="true" />
               </button>
             </form>
-            {/* 个人中心入口：所有屏宽统一用头像；未登录进登录页并记住来源 */}
+            {/* 个人中心入口：所有屏宽统一用头像，登录与否都进 /dashboard（PC 自动进历史，手机停在首页） */}
             <Link
-              to={isAuthenticated ? '/dashboard' : authEntryPath()}
-              state={isAuthenticated ? undefined : { from: pathname }}
-              aria-label={isAuthenticated ? '个人中心' : '登录'}
+              to="/dashboard"
+              aria-label="个人中心"
               className="flex h-10 w-10 overflow-hidden shrink-0 items-center justify-center rounded-full bg-linear-to-br from-[#ff8fa8] to-accent text-sm font-bold text-white transition-transform can-hover:hover:scale-105"
             >
               {isAuthenticated && user
@@ -101,7 +99,7 @@ export function AppLayout() {
           </div>
         </div>
       </header>
-      <main className={`min-h-screen ${isDashboardSub ? 'pt-0 lg:pt-18' : 'pt-16 lg:pt-18'}`}>
+      <main className={`min-h-screen ${isDashboard ? 'pt-0 lg:pt-18' : 'pt-16 lg:pt-18'}`}>
         <Outlet />
       </main>
     </div>

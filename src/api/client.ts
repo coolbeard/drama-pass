@@ -62,7 +62,7 @@ async function refreshTokens(): Promise<string> {
 
 /** 401 时刷新 token 并重试原请求；并发请求共用一次刷新 */
 async function handleUnauthorized(original: RetryConfig) {
-  if (isAuthPath(original.url) || original._retried) {
+  if (original._retried) {
     throw new ApiRequestError('UNAUTHORIZED', '登录已失效，请重新登录')
   }
 
@@ -112,7 +112,9 @@ httpClient.interceptors.response.use(
   },
   async (error: AxiosError<{ error?: ApiError }>) => {
     const original = error.config as RetryConfig | undefined
-    if (error.response?.status === 401 && original) {
+    // 认证接口的 401 是业务错误（账号/密码错误、邮箱占用等），保留后端 code/message，
+    // 不能当作登录过期去刷新 token，否则真实错误码会被 UNAUTHORIZED 覆盖
+    if (error.response?.status === 401 && original && !isAuthPath(original.url)) {
       return handleUnauthorized(original)
     }
     const code = error.response?.data?.error?.code

@@ -53,13 +53,16 @@ export function FeedbackPanel() {
 
   if (!isAuthenticated) {
     return (
-      <Empty
-        icon={<ChatCircleTextIcon size={44} weight="regular" aria-hidden="true" />}
-        text="登录后即可提交反馈"
-        actionText="去登录"
-        actionTo={authEntryPath()}
-        actionState={{ from: '/dashboard/feedback' }}
-      />
+      <>
+        <h1 className="mb-5 hidden text-2xl font-bold lg:block">问题反馈</h1>
+        <Empty
+          icon={<ChatCircleTextIcon size={44} weight="regular" aria-hidden="true" />}
+          text="登录后即可提交反馈"
+          actionText="去登录"
+          actionTo={authEntryPath()}
+          actionState={{ from: '/dashboard/feedback' }}
+        />
+      </>
     )
   }
 

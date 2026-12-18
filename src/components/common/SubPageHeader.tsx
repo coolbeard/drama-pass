@@ -1,19 +1,20 @@
 /**
- * 手机端二级页通用顶部返回栏：返回箭头 + 居中标题，sticky 吸顶并避让刘海。
+ * 手机端个人中心顶部返回栏：返回箭头 + 居中标题，sticky 吸顶并避让刘海。
  * 只在手机显示（PC 的个人中心有左侧菜单和站点 header，不需要）。
+ * fallbackTo：无历史可退（直接访问）时的兜底落点，二级页默认回个人中心首页，首页传 '/'。
  */
 import { useNavigate } from 'react-router-dom'
 import { CaretLeftIcon } from '@phosphor-icons/react'
 
-export function SubPageHeader({ title }: { title: string }) {
+export function SubPageHeader({ title, fallbackTo = '/dashboard' }: { title: string; fallbackTo?: string }) {
   const navigate = useNavigate()
   const back = () => {
     if ((window.history.state?.idx ?? 0) > 0) navigate(-1)
-    else navigate('/dashboard')
+    else navigate(fallbackTo)
   }
 
   return (
-    <header className="sticky top-0 z-40 mx-[-5vw] -mt-6 mb-4 border-b border-line bg-bg/95 backdrop-blur lg:hidden">
+    <header className="sticky top-0 z-40 -mx-5 -mt-6 mb-4 border-b border-line bg-bg/95 backdrop-blur sm:-mx-25 lg:hidden">
       <div className="relative flex min-h-14 items-center pt-[env(safe-area-inset-top)]">
         <button
           onClick={back}
