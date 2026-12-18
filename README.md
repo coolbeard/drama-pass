@@ -42,7 +42,9 @@ bun run typecheck
 
 **收藏**：登录后走后端 `/api/user/favorites`，列表由 React Query 缓存共享（后端没有"是否已收藏"单查接口，统一以列表判定）；切换收藏为乐观更新，失败回滚。未登录点收藏会引导去登录。历史与收藏互相独立。收藏图标全站统一用金色五角星（StarIcon，收藏态 `#ffc53d`），与评分/标签的金色系一致。
 
-**会员与支付**：套餐列表取 `/api/membership/plans`，`price` 是币种最小单位整数，界面展示 `displayPrice`。下单只传 `{ planId }`，价格由服务端决定。成功后在**新窗口**打开 `GET /pay/{orderId}`（PC 为收银台尺寸小窗口、移动端降级为新页面；下单前同步开窗避免被拦截，失败则关闭）。该页是后端页面：`html` 模式输出渠道页、`redirect` 模式自动 302；免 Token、`no-store`，生产须 https 避免混合内容拦截。**支付结果以后端渠道回调为准，前端不按支付页返回判定**：从支付窗口切回本页（window focus）时重新拉 `/api/user/me`。会员有效性只看 `membershipExpiresAt`（毫秒时间戳）> `Date.now()`，无单独会员状态接口。登录/退出会清掉 `me` 缓存防串号。
+**会员与支付**：套餐列表取 `/api/membership/plans`，`price` 是币种最小单位整数，界面展示 `displayPrice`。下单传 `{ planId, returnUrl? }`（价格由服务端决定），`returnUrl` 为支付完成后浏览器同步跳回的展示页地址。成功后在**新窗口**打开 `GET /pay/{orderId}`（PC 为收银台尺寸小窗口、移动端降级为新页面；下单前同步开窗避免被拦截，失败则关闭）。该页是后端页面：`html` 模式输出渠道页、`redirect` 模式自动 302；免 Token、`no-store`，生产须 https 避免混合内容拦截。
+
+`returnUrl` 指向前端 `/pay/result`（独立页、无 header）：渠道付完同步跳回该页展示结果。因下单时 orderId 尚未生成、无法预填进 returnUrl，**下单前先生成本地 `ref` 拼进 `returnUrl?ref=`，下单成功后把 `ref → orderId` 绑定存 localStorage**；结果页按 `ref → URL orderId → 本地最近订单` 的优先级定位订单——这样多个订单并存（先下周卡未付、再下月卡）时，每个支付窗口凭自己 URL 的 ref 精确找回本单，不会串单（最多保留 20 条映射）。结果页轮询 `GET /api/membership/orders/{id}` 展示状态（pending/paid/closed/refunded，终态停轮询，见 `useOrder`）。**支付结果以后端渠道回调为准，前端不按支付页返回判定**：结果页在订单变 paid 后、以及支付窗口切回订阅页（window focus）时重新拉 `/api/user/me` 反映会员态。会员有效性只看 `membershipExpiresAt`（毫秒时间戳）> `Date.now()`，无单独会员状态接口。登录/退出会清掉 `me` 缓存防串号。订阅页进入时 `useMe()` 挂载自动拉一次 me，不再额外 refetch；refetch 只在窗口 focus 时触发，避免进入页面重复发 `/api/user/me`。
 
 ## 页面与路由
 
@@ -80,7 +82,7 @@ src/
 │   ├── useAuth.ts        登录态
 │   ├── useMembership.ts  套餐/me/下单 + 错误码文案映射
 │   └── useDocumentMeta.ts   浏览器 title + description（各叶子页面设置，离开还原）
-├── pages/             首页 / 播放页 / 登录注册 / 追剧清单 / 个人中心 / 订阅
+├── pages/             首页 / 播放页 / 登录注册 / 追剧清单 / 个人中心 / 订阅 / 支付结果页
 ├── store/
 │   ├── auth.ts        Zustand 登录态（用户快照）
 │   └── player.ts      播放器偏好
@@ -107,4 +109,4 @@ src/
 
 暂未用：点赞 `/api/user/likes`、广告 `search_banner`/`feed`、聊天、反馈、事件埋点等（以 OpenAPI 为准）。
 
-生产部署注意：`/api` 与 `/pay` 都要转发到后端；支付页须 https。开发期 Vite 已代理这两条路径。
+生产部署注意：`/api` 与 `/pay/{orderId}` 转发到后端，但 **`/pay/result` 必须留给前端 SPA**（returnUrl 回跳落点，别被 `/pay` 通配抢走）；支付页须 https。开发期 Vite 已用 bypass 排除 `/pay/result`。

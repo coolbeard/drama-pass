@@ -10,6 +10,7 @@ import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { CrownIcon } from '@phosphor-icons/react'
 import { useAuthStore } from '@/store/auth'
 import { authEntryPath } from '@/api/token'
+import { orderRefStore } from '@/api/membership'
 import {
   useCreateOrder,
   useMe,
@@ -79,12 +80,8 @@ export function SubscribePanel() {
   const { data: me, refetch: refetchMe } = useMe()
   const createOrder = useCreateOrder()
 
-  // 从支付页返回 / 登录后回到本页，重新拉 me 反映最新会员态
-  useEffect(() => {
-    if (isAuthenticated) void refetchMe()
-  }, [isAuthenticated, refetchMe])
-
   // 支付窗口关闭后用户切回本页时刷新会员态（支付结果以后端回调为准，这里只触发重拉）
+  // 进入本页时 useMe() 挂载已自动拉一次，无需额外 refetch，避免重复请求
   useEffect(() => {
     if (!isAuthenticated) return
     const onFocus = () => void refetchMe()
@@ -126,7 +123,13 @@ export function SubscribePanel() {
       '<title>正在打开支付页...</title><body style="margin:0;display:flex;align-items:center;justify-content:center;height:100vh;font-family:sans-serif;color:#666">正在创建订单...</body>',
     )
     try {
-      const { order } = await createOrder.mutateAsync(plan.id)
+      // returnUrl 指向前端结果页：渠道付完同步跳回该页展示结果。
+      // orderId 下单时才生成，无法预填；先生成 ref 拼进 returnUrl，跳回时凭 ref 精确找回本单。
+      // 多个订单并存时（先下 A 未付、再下 B），各自 URL 带各自 ref，不会串单。
+      const ref = orderRefStore.createRef()
+      const returnUrl = `${window.location.origin}/pay/result?ref=${encodeURIComponent(ref)}`
+      const { order } = await createOrder.mutateAsync({ planId: plan.id, returnUrl })
+      orderRefStore.bind(ref, order.id)
       // /pay/{orderId} 是后端页面（no-store、免 Token）：html 模式输出渠道页，redirect 模式自动 302
       // 用 assign 复用刚开的窗口，而不是再开一个
       const payUrl = `${window.location.origin}/pay/${encodeURIComponent(order.id)}`

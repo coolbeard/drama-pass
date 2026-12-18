@@ -11,6 +11,9 @@ const WatchPage = lazy(() =>
 const SubscribePanel = lazy(() =>
   import('@/pages/SubscribePage').then((m) => ({ default: m.SubscribePanel })),
 )
+const PayResultPage = lazy(() =>
+  import('@/pages/PayResultPage').then((m) => ({ default: m.PayResultPage })),
+)
 const WatchlistPage = lazy(() =>
   import('@/pages/WatchlistPage').then((m) => ({ default: m.WatchlistPage })),
 )
@@ -46,6 +49,8 @@ export default function App() {
             {/* 登录/注册独立：不带 header，集中注意力 */}
             <Route path="login" element={<LoginPage mode="login" />} />
             <Route path="register" element={<LoginPage mode="register" />} />
+            {/* 支付回跳结果页独立：不带 header，适配支付小窗口 */}
+            <Route path="pay/result" element={<PayResultPage />} />
             <Route element={<AppLayout />}>
               <Route index element={<HomePage />} />
               <Route path="watchlist" element={<WatchlistPage />} />

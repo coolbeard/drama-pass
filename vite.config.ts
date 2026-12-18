@@ -21,9 +21,11 @@ export default defineConfig({
         changeOrigin: true,
       },
       // 支付页是后端输出的页面（非 API、免 Token、no-store），redirect 渠道由后端 302
+      // /pay/result 是前端结果页（returnUrl 回跳落点），不能被代理到后端
       '/pay': {
         target: 'http://localhost:8787',
         changeOrigin: true,
+        bypass: (req) => (req.url?.startsWith('/pay/result') ? req.url : undefined),
       },
     },
   },

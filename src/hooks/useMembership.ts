@@ -56,10 +56,27 @@ export function orderErrorText(err: unknown): string {
   return '下单失败，请稍后重试'
 }
 
-/** 创建订单：成功后由调用方按 pay.mode 打开支付页；下单不改变会员态，无需刷 me */
+/** 创建订单：下单不改变会员态，无需刷 me；returnUrl 由调用方按当前站点地址传入 */
 export function useCreateOrder() {
   return useMutation({
-    mutationFn: (planId: string) => membershipApi.createOrder(planId),
+    mutationFn: ({ planId, returnUrl }: { planId: string; returnUrl?: string }) =>
+      membershipApi.createOrder(planId, returnUrl),
+  })
+}
+
+/**
+ * 轮询自己的订单状态，直到终态（paid/closed/refunded）停止。
+ * 支付结果以后端回调为准，这里只用于回跳页展示。
+ */
+export function useOrder(id: string | null) {
+  return useQuery({
+    queryKey: ['membership-order', id],
+    queryFn: () => membershipApi.getOrder(id!),
+    enabled: !!id,
+    refetchInterval: (query) => {
+      const status = query.state.data?.order.status
+      return status === 'paid' || status === 'closed' || status === 'refunded' ? false : 1500
+    },
   })
 }
 

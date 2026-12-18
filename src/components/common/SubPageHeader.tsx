@@ -13,12 +13,12 @@ export function SubPageHeader({ title }: { title: string }) {
   }
 
   return (
-    <header className="sticky top-0 z-40 -mx-[5vw] -mt-6 mb-4 border-b border-line bg-bg/95 backdrop-blur lg:hidden">
+    <header className="sticky top-0 z-40 mx-[-5vw] -mt-6 mb-4 border-b border-line bg-bg/95 backdrop-blur lg:hidden">
       <div className="relative flex min-h-14 items-center pt-[env(safe-area-inset-top)]">
         <button
           onClick={back}
           aria-label="返回"
-          className="absolute left-[5vw] flex h-10 w-10 items-center justify-center rounded-full text-ink transition-colors hover:bg-white/10"
+          className="absolute left-2 flex h-10 w-10 items-center justify-center rounded-full text-ink transition-colors hover:bg-white/10"
         >
           <CaretLeftIcon size={24} aria-hidden="true" />
         </button>
