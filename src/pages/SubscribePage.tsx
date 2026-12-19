@@ -1,6 +1,6 @@
 /**
  * 会员订阅页：套餐来自 GET /api/membership/plans，价格展示用 displayPrice。
- * 下单只传 planId；成功后在新窗口打开 GET /pay/{orderId}（后端页面，输出渠道支付页，无需 Token）。
+ * 下单只传 planId；成功后在新窗口打开 GET /api/pay/{orderId}（后端页面，输出渠道支付页，无需 Token）。
  * 支付结果以后端渠道回调为准，前端不按支付页返回判定；支付窗口切回本页时重新拉 /user/me 反映最新会员态。
  * 手机：竖排套餐 + 底部固定付款栏；PC：左对齐标题 + 三列套餐 + 内容流付款卡。
  */
@@ -95,10 +95,12 @@ export function SubscribePanel() {
   const isMember = typeof expiresAt === 'number' && expiresAt > Date.now()
 
   const payLabel = !isAuthenticated
-    ? '登录后立即支付'
+    ? '登录后立即订阅'
     : createOrder.isPending
       ? '提交中...'
-      : `${plan ? priceOf(plan) : ''} 立即支付`
+      : isMember && plan
+        ? `${priceOf(plan)} 延长 ${plan.days} 天`
+        : `${plan ? priceOf(plan) : ''} 立即订阅`
 
   const handlePay = async () => {
     if (!isAuthenticated) {
@@ -130,9 +132,9 @@ export function SubscribePanel() {
       const returnUrl = `${window.location.origin}/pay/result?ref=${encodeURIComponent(ref)}`
       const { order } = await createOrder.mutateAsync({ planId: plan.id, returnUrl })
       orderRefStore.bind(ref, order.id)
-      // /pay/{orderId} 是后端页面（no-store、免 Token）：html 模式输出渠道页，redirect 模式自动 302
+      // /api/pay/{orderId} 是后端页面（no-store、免 Token）：html 模式输出渠道页，redirect 模式自动 302
       // 用 assign 复用刚开的窗口，而不是再开一个
-      const payUrl = `${window.location.origin}/pay/${encodeURIComponent(order.id)}`
+      const payUrl = `${window.location.origin}/api/pay/${encodeURIComponent(order.id)}`
       win.location.assign(payUrl)
       win.focus()
     } catch (err) {

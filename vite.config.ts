@@ -16,16 +16,10 @@ export default defineConfig({
     host: true,
     proxy: {
       // 开发期把 /api 代理到本地后端，生产由 Nginx/网关处理
+      // 支付页 GET /api/pay/{orderId} 同属 /api，自动走这里；前端结果页 /pay/result 不带 /api 前缀，走 SPA
       '/api': {
         target: 'http://localhost:8787',
         changeOrigin: true,
-      },
-      // 支付页是后端输出的页面（非 API、免 Token、no-store），redirect 渠道由后端 302
-      // /pay/result 是前端结果页（returnUrl 回跳落点），不能被代理到后端
-      '/pay': {
-        target: 'http://localhost:8787',
-        changeOrigin: true,
-        bypass: (req) => (req.url?.startsWith('/pay/result') ? req.url : undefined),
       },
     },
   },
