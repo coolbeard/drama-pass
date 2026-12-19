@@ -3,7 +3,7 @@
  * 支付结果以后端异步回调为准，本页只轮询订单状态用于展示，不自行判定开通。
  * 订单号定位优先级：URL 的 ref（下单前生成、随 returnUrl 带回，凭它精确找回本单）
  *   → URL 的 orderId（渠道若附加）→ 本地"最近一次"订单号（兜底）。
- * 用 ref 是为了多订单并存时不串单：每个支付窗口跳回时 URL 带各自的 ref。
+ * 用 ref 是为了多订单并存时不串单：每次支付跳回时 URL 带各自的 ref。
  */
 import { useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'

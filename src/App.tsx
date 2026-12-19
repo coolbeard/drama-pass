@@ -38,7 +38,7 @@ const router = createBrowserRouter([
   // 登录/注册独立：不带 header，集中注意力
   { path: 'login', element: <AuthPage mode="login" /> },
   { path: 'register', element: <AuthPage mode="register" /> },
-  // 支付回跳结果页独立：不带 header，适配支付小窗口
+  // 支付回跳结果页独立：不带 header，支付完成后跳回展示
   { path: 'pay/result', element: <PayResultPage /> },
   {
     element: <AppLayout />,

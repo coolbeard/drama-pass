@@ -8,7 +8,7 @@ import type { CreateOrderResult, MembershipOrder, MembershipPlan } from '@/types
 /**
  * 支付回跳的订单号关联：下单时 orderId 尚未生成，但 returnUrl 必须先确定。
  * 因此下单前生成一个本地 ref 拼进 returnUrl，下单成功后把 ref → orderId 绑定。
- * 这样即使多个订单并存（如先下周卡未付、再下月卡），每个支付窗口跳回时
+ * 这样即使多个订单并存（如先下周卡未付、再下月卡），每次支付跳回时
  * 都能凭自己 URL 里的 ref 精确找到对应订单，不会串到"最近一次"下单的订单。
  */
 const LAST_ORDER_KEY = 'dramapass:last_order_id'

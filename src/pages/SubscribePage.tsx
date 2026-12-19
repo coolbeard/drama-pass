@@ -1,7 +1,7 @@
 /**
  * 会员订阅页：套餐来自 GET /api/membership/plans，价格展示用 displayPrice。
- * 下单只传 planId；成功后在新窗口打开 GET /api/pay/{orderId}（后端页面，输出渠道支付页，无需 Token）。
- * 支付结果以后端渠道回调为准，前端不按支付页返回判定；支付窗口切回本页时重新拉 /user/me 反映最新会员态。
+ * 下单只传 planId；成功后在新标签页打开 GET /api/pay/{orderId}（后端页面，输出渠道支付页，无需 Token）。
+ * 支付结果以后端渠道回调为准，前端不按支付页返回判定；付完由 returnUrl 跳回结果页，切回本页时重拉 /user/me 反映会员态。
  * 手机：竖排套餐 + 底部固定付款栏；PC：左对齐标题 + 三列套餐 + 内容流付款卡。
  */
 import { useEffect, useRef, useState } from 'react'
@@ -80,8 +80,8 @@ export function SubscribePanel() {
   const { data: me, refetch: refetchMe } = useMe()
   const createOrder = useCreateOrder()
 
-  // 支付窗口关闭后用户切回本页时刷新会员态（支付结果以后端回调为准，这里只触发重拉）
-  // 进入本页时 useMe() 挂载已自动拉一次，无需额外 refetch，避免重复请求
+  // 支付标签页完成后用户切回本页时刷新会员态（支付结果以后端回调为准，这里只触发重拉）
+  // 新标签页里拉到的 me 只影响那个标签页，主站这页要靠 focus 事件刷新
   useEffect(() => {
     if (!isAuthenticated) return
     const onFocus = () => void refetchMe()
@@ -109,18 +109,14 @@ export function SubscribePanel() {
     }
     if (!plan || createOrder.isPending) return
 
-    // 必须在点击事件同步栈里开窗，await 之后再开会被浏览器当弹窗拦截
-    // 指定尺寸让 PC 上呈收银台式小窗口；移动端浏览器会忽略尺寸，自动降级为新页面
-    const w = 460
-    const h = 720
-    const left = Math.max(0, (window.screen.width - w) / 2)
-    const top = Math.max(0, (window.screen.height - h) / 2)
-    const win = window.open('', '_blank', `width=${w},height=${h},left=${left},top=${top}`)
+    // 必须在点击同步栈里开窗，await 之后再开会被浏览器当弹窗拦截
+    // 普通新标签页（不指定尺寸）：PC/手机统一，主站订阅页始终保留，支付标签页回跳失败关掉即可
+    const win = window.open('', '_blank')
     if (!win) {
       showToast('请允许浏览器弹出新窗口后重试')
       return
     }
-    // 先写个过渡提示，避免下单期间新窗口一片空白；失败时直接关闭
+    // 先写个过渡提示，避免下单期间新标签页一片空白；失败时直接关闭
     win.document.write(
       '<title>正在打开支付页...</title><body style="margin:0;display:flex;align-items:center;justify-content:center;height:100vh;font-family:sans-serif;color:#666">正在创建订单...</body>',
     )
@@ -133,7 +129,7 @@ export function SubscribePanel() {
       const { order } = await createOrder.mutateAsync({ planId: plan.id, returnUrl })
       orderRefStore.bind(ref, order.id)
       // /api/pay/{orderId} 是后端页面（no-store、免 Token）：html 模式输出渠道页，redirect 模式自动 302
-      // 用 assign 复用刚开的窗口，而不是再开一个
+      // 用 assign 复用刚开的标签页，而不是再开一个
       const payUrl = `${window.location.origin}/api/pay/${encodeURIComponent(order.id)}`
       win.location.assign(payUrl)
       win.focus()
@@ -228,7 +224,7 @@ export function SubscribePanel() {
             <p className="font-semibold text-white">
               当前套餐：{plan ? `${plan.name} · ${priceOf(plan)}` : '—'}
             </p>
-            <p className="mt-1 text-xs text-muted">点击后在新窗口完成支付，请勿重复提交</p>
+            <p className="mt-1 text-xs text-muted">点击后在新标签页完成支付，请勿重复提交</p>
           </div>
           <PayButton
             label={payLabel}
@@ -239,7 +235,7 @@ export function SubscribePanel() {
 
         {/* 订阅说明 */}
         <p className="mt-6 text-xs leading-relaxed text-muted lg:text-sm">
-          在新窗口完成支付后切回本页，会员状态会自动更新；若未生效请稍等或刷新。订单 30 分钟未支付将自动关闭。
+          点击后在新标签页完成支付，完成后自动跳回结果页，切回本页会员状态自动更新；若未生效请稍等或刷新。订单 30 分钟未支付将自动关闭。
         </p>
       </div>
 
