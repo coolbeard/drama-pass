@@ -19,15 +19,18 @@
 @layer base {
   html {
     color-scheme: dark;
-    /* 阻止横向边缘滑动触发浏览器前进/后退（误触侧滑返回）；不影响垂直滚动 */
-    overscroll-behavior-x: none;
+    /* 全局禁用 overscroll：横向滑到边缘不触发浏览器前进/后退，纵向滑到顶/底不触发
+       下拉刷新与橡皮筋回弹，整体观感贴近原生 App（滚动链接也不再向外传播） */
+    overscroll-behavior: none;
   }
   body {
     font-family: var(--font-sans);
     background: var(--color-bg);
     color: var(--color-ink);
     line-height: 1.6;
-    overscroll-behavior-x: none;
+    overscroll-behavior: none;
+    /* 只保留平面平移，禁掉双击缩放与双指捏合缩放这类浏览器手势；横/纵滚动不受影响 */
+    touch-action: pan-x pan-y;
   }
 
   /* 全局细滚动条：透明轨道 + 半透明圆角滑块，hover 提亮（Chrome/Edge/Safari） */
