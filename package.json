@@ -1,11 +1,14 @@
 {
   "name": "drama-pass",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "v": "bun pm version patch --no-git-tag-version",
+    "vm": "bun pm version minor --no-git-tag-version",
+    "vM": "bun pm version major --no-git-tag-version",
     "deploy": "bun run build && bun run deploy.ts",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit"
