@@ -2,9 +2,14 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { fileURLToPath, URL } from 'node:url'
+import pkg from './package.json'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // 客户端版本：来自 package.json，编译期注入，用于统计头 X-App-Version
+  define: {
+    __APP_VERSION__: JSON.stringify(pkg.version),
+  },
   resolve: {
     alias: {
       // 标准写法，bun 与 node 运行时都能解析

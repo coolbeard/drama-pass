@@ -1,6 +1,7 @@
 /**
  * 横屏广告 banner（仿 shorttv.live 顶部主视觉）—— Tailwind 原子类版
- * 3:1 横图 + 左侧渐变遮罩 + 左下标题 + 白色药丸播放按钮 + 右箭头 + 右下分页点
+ * 3:1 横图 + 渐变遮罩 + 左下标题 + 白色药丸播放按钮 + 右箭头 + 右下分页点
+ * 整张图可点击跳转（Play 只是视觉提示），手机滑动切图时吞掉补发的 click 避免误跳转
  */
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -29,9 +30,11 @@ export function HeroBanner({ items, autoPlay = 5000 }: HeroBannerProps) {
 
   // 手机端左右滑动切图：记录起点，松手时按水平位移方向切换；垂直滚动不干扰
   const touchStart = useRef<{ x: number; y: number } | null>(null)
+  const swiped = useRef(false)
   const onTouchStart = (e: React.TouchEvent) => {
     const t = e.touches[0]
     touchStart.current = { x: t.clientX, y: t.clientY }
+    swiped.current = false
   }
   const onTouchEnd = (e: React.TouchEvent) => {
     const start = touchStart.current
@@ -42,6 +45,7 @@ export function HeroBanner({ items, autoPlay = 5000 }: HeroBannerProps) {
     const dy = t.clientY - start.y
     // 水平滑动 > 40px 且明显大于垂直位移（避免误判页面上下滚动）
     if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      swiped.current = true // 这次是滑图，别让随后补发的 click 误触发跳转
       go(dx < 0 ? 1 : -1) // 左滑下一张，右滑上一张
     }
   }
@@ -58,6 +62,7 @@ export function HeroBanner({ items, autoPlay = 5000 }: HeroBannerProps) {
   const target = resolveLink(current.linkUrl)
 
   const open = () => {
+    if (swiped.current) return // 刚才是滑动切图，忽略浏览器补发的 click，避免误跳转
     if (!target) return
     if (target.type === 'external') window.open(target.to, '_blank', 'noopener,noreferrer')
     else navigate(target.to)
@@ -77,8 +82,9 @@ export function HeroBanner({ items, autoPlay = 5000 }: HeroBannerProps) {
             <div
               key={ad.id}
               className={`absolute inset-0 h-full w-full transition-all duration-700 ${
-                i === active ? 'visible z-1 opacity-100' : 'invisible opacity-0'
+                i === active ? 'visible z-1 cursor-pointer opacity-100' : 'invisible opacity-0'
               }`}
+              onClick={open}
             >
               <img className="block h-full w-full object-cover" src={ad.mediaUrl ?? undefined} alt={ad.title ?? '广告'} />
               <div className="absolute inset-0 z-2">
@@ -94,7 +100,7 @@ export function HeroBanner({ items, autoPlay = 5000 }: HeroBannerProps) {
                       {ad.title}
                     </h2>
                   )}
-                  <button type="button" className="inline-flex h-14 items-center gap-2 rounded-full bg-white px-9 text-lg font-bold text-[#141516] transition hover:scale-[1.04] hover:bg-[#f0f0f0] max-md:h-10.5 max-md:px-5 max-md:text-sm" onClick={open}>
+                  <button type="button" className="inline-flex h-14 items-center gap-2 rounded-full bg-white px-9 text-lg font-bold text-[#141516] transition hover:scale-[1.04] hover:bg-[#f0f0f0] max-md:h-10.5 max-md:px-5 max-md:text-sm">
                     <PlayIcon size={18} weight="fill" aria-hidden="true" />
                     Play
                   </button>

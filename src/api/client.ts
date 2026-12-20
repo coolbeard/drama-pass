@@ -5,6 +5,7 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios'
 import { config } from '@/config'
 import { tokenStore } from '@/api/token'
+import { trackingHeaders } from '@/api/tracking'
 import type { ApiError, ApiResponse, RefreshResult } from '@/types'
 
 export const httpClient = axios.create({
@@ -30,6 +31,9 @@ httpClient.interceptors.request.use((requestConfig) => {
   if (token && !isAuthPath(requestConfig.url)) {
     requestConfig.headers.Authorization = `Bearer ${token}`
   }
+  // 统计头：后端据此记录访问/播放，前端不调上报接口。
+  // /auth/refresh 走裸 axios（见 refreshTokens）不经过此拦截器，故不带统计头。
+  Object.entries(trackingHeaders()).forEach(([key, value]) => requestConfig.headers.set(key, value))
   return requestConfig
 })
 

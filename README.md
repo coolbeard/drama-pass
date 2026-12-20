@@ -39,6 +39,8 @@ bun run typecheck
 
 响应统一为 `{ success, data }`，拆包在 `src/api/client.ts` 的拦截器里。
 
+**统计请求头**：所有经 `httpClient` 发出的请求自动带 5 个头，后端据此记录访问/播放，前端不调上报接口：`X-Device-Id`（localStorage 持久化的 UUID）、`X-Platform`（`web_mobile`/`web_pc`，按 `pointer: coarse` 判断）、`X-Locale`（`navigator.language`）、`X-Network`（`connection.type` 接入类型，与 App 口径一致；取不到或 `unknown` 不传，不用 `effectiveType` 兜底）、`X-App-Version`（`package.json` 版本，构建期注入）。实现见 `src/api/tracking.ts`，细节见 `docs/统计接入.md`。`/api/events` 广告上报是 App 在用，Web 端未接。
+
 **认证**：JWT。登录/注册成功后 access_token / refresh_token 存 `localStorage`（`src/api/token.ts`）；axios 请求拦截器自动带 `Bearer` 头，401 时用 refresh_token 静默续期——刷新期间其他 401 请求排队等待，拿到新 token 后各自重试一次（防循环）。
 
 **邮箱登录/注册**：本站只用邮箱（后端也支持用户名，前端不暴露）。注册仅传 `{ email, password }`，用户名由后端按邮箱前缀自动生成；登录传 `{ email, password }`。返回的用户快照含 `email`（可能为 null）。上次登录的邮箱记在 `localStorage`，用于回填和入口判断（老数据存的是用户名，兼容读取）。
@@ -78,6 +80,7 @@ src/
 │   ├── membership.ts 会员套餐/下单/订单查询
 │   ├── feedback.ts  问题反馈提交（POST /api/feedback）
 │   ├── token.ts      Token/用户快照/上次邮箱的 localStorage 读写
+│   ├── tracking.ts   统计请求头（设备 ID/平台/语言/网络/版本）
 │   ├── favorites.ts  收藏（对齐 /api/user/favorites，需登录）
 │   └── progress.ts   本地观看进度（localStorage）
 ├── components/
