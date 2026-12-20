@@ -62,7 +62,7 @@ export function AppLayout() {
                 {t('header.home')}
               </NavLink>
               <NavLink to="/dashboard/history" className={navClass}>
-                {t('header.watchlist')}
+                {t('header.history')}
               </NavLink>
             </nav>
           </div>

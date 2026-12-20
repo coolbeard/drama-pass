@@ -40,6 +40,7 @@ export const en: Resources = {
   },
   header: {
     home: 'Home',
+    history: 'History',
     watchlist: 'My Watchlist',
     searchPlaceholder: 'Search dramas...',
     profile: 'Profile',
@@ -55,6 +56,7 @@ export const en: Resources = {
     searchResults: 'Results for "{{keyword}}"',
     noResults: 'No dramas found',
     recentUpdate: 'Recently Updated',
+    autoLoading: 'Auto-loading...',
   },
   watch: {
     notFound: 'Drama not found',

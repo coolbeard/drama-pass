@@ -148,6 +148,32 @@ export function HomePage() {
     isFetchingNextPage,
   } = useLatest()
 
+  // 点过一次「加载更多」后进入自动模式：底部哨兵进入视口就继续拉下一页。
+  // 只在本次首页会话内生效（离开/刷新即重置），不会永久改变加载方式。
+  const [autoLoad, setAutoLoad] = useState(false)
+  const loadMoreRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!autoLoad || !hasNextPage) return
+    const el = loadMoreRef.current
+    if (!el) return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting && hasNextPage && !isFetchingNextPage) {
+          void fetchNextPage()
+        }
+      },
+      { rootMargin: '400px' }, // 提前触发，滚到底前就加载好，避免卡顿
+    )
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [autoLoad, hasNextPage, isFetchingNextPage, fetchNextPage])
+
+  const handleFirstLoad = () => {
+    setAutoLoad(true)
+    if (!isFetchingNextPage) void fetchNextPage()
+  }
+
   // 网格：8 列起，按参考站断点逐级降到 3 列
   const gridClass =
     'grid grid-cols-8 gap-5 max-[1590px]:grid-cols-7 max-[1380px]:grid-cols-6 max-[1180px]:grid-cols-5 max-[1024px]:grid-cols-4 max-[720px]:gap-2 max-[512px]:grid-cols-3'
@@ -206,16 +232,25 @@ export function HomePage() {
                   ))}
               </div>
               {hasNextPage ? (
-                <div className="mt-8 flex justify-center">
-                  <button
-                    onClick={() => fetchNextPage()}
-                    disabled={isFetchingNextPage}
-                    className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/5 px-8 py-2.5 text-sm text-white transition-colors hover:border-white/50 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {isFetchingNextPage ? t('common.loading') : t('common.loadMore')}
-                    <CaretDownIcon size={16} weight="bold" aria-hidden="true" />
-                  </button>
-                </div>
+                autoLoad ? (
+                  // 自动模式：哨兵进入视口即触发下一页，这里只显示加载态
+                  <div ref={loadMoreRef} className="flex h-14 items-center justify-center">
+                    {isFetchingNextPage && (
+                      <p className="text-sm text-muted">{t('home.autoLoading')}</p>
+                    )}
+                  </div>
+                ) : (
+                  <div className="mt-8 flex justify-center">
+                    <button
+                      onClick={handleFirstLoad}
+                      disabled={isFetchingNextPage}
+                      className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/5 px-8 py-2.5 text-sm text-white transition-colors hover:border-white/50 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {isFetchingNextPage ? t('common.loading') : t('common.loadMore')}
+                      <CaretDownIcon size={16} weight="bold" aria-hidden="true" />
+                    </button>
+                  </div>
+                )
               ) : (
                 <p className="mt-8 text-center text-sm text-muted">{t('common.end')}</p>
               )}

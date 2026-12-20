@@ -38,6 +38,7 @@ export const zh = {
   },
   header: {
     home: '首页',
+    history: '观看历史',
     watchlist: '我的追剧',
     searchPlaceholder: '搜索短剧...',
     profile: '个人中心',
@@ -53,6 +54,7 @@ export const zh = {
     searchResults: '{{keyword}} 的搜索结果',
     noResults: '没有找到相关剧集',
     recentUpdate: '最近更新',
+    autoLoading: '自动加载中...',
   },
   watch: {
     notFound: '剧集不存在',
