@@ -17,22 +17,18 @@ import {
 import { useAuth } from '@/hooks/useAuth'
 import { ApiRequestError } from '@/api/client'
 import { tokenStore } from '@/api/token'
+import i18n from '@/i18n'
+import { useI18n } from '@/i18n/useI18n'
 
 type Mode = 'login' | 'register'
 type FieldErrors = { email?: string; password?: string }
 
-/** 后端错误码 → 友好文案 */
+/** 后端错误码 → 友好文案（用 i18next 全局 t，支持中英） */
 function messageOf(error: unknown, fallback: string): string {
   if (error instanceof ApiRequestError) {
-    const map: Record<string, string> = {
-      INVALID_CREDENTIALS: '邮箱或密码错误',
-      EMAIL_TAKEN: '该邮箱已被注册',
-      REGISTRATION_DISABLED: '注册已关闭，请联系管理员',
-      RATE_LIMITED: '请求过于频繁，请稍后再试',
-      ACCOUNT_DISABLED: '账号已被禁用',
-      ACCOUNT_LOCKED: '登录失败次数过多，请稍后再试',
-    }
-    return map[error.code] ?? error.message ?? fallback
+    const key = `errors.${error.code}`
+    const mapped = i18n.exists(key) ? i18n.t(key) : undefined
+    return mapped ?? error.message ?? fallback
   }
   return fallback
 }
@@ -42,13 +38,14 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const isEmail = (v: string) => v.length <= 254 && EMAIL_RE.test(v)
 
 export function AuthPage({ mode: initialMode }: { mode: Mode }) {
+  const { t } = useI18n()
   const [mode, setMode] = useState<Mode>(initialMode)
   const [email, setEmail] = useState(() => tokenStore.getLastEmail() ?? '')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [errors, setErrors] = useState<FieldErrors>({})
   const [failure, setFailure] = useState<string | null>(null)
-  useDocumentMeta(mode === 'login' ? '登录' : '注册')
+  useDocumentMeta(mode === 'login' ? t('auth.login') : t('auth.register'))
 
   const navigate = useNavigate()
   const location = useLocation()
@@ -68,10 +65,10 @@ export function AuthPage({ mode: initialMode }: { mode: Mode }) {
     const mail = email.trim()
     const nextErrors: FieldErrors = {}
     if (!isEmail(mail)) {
-      nextErrors.email = '请输入有效的邮箱地址'
+      nextErrors.email = t('auth.invalidEmail')
     }
     if (password.length < 8) {
-      nextErrors.password = '密码至少 8 位'
+      nextErrors.password = t('auth.passwordMin')
     }
     setErrors(nextErrors)
     setFailure(null)
@@ -82,7 +79,7 @@ export function AuthPage({ mode: initialMode }: { mode: Mode }) {
       else await register({ email: mail, password })
       navigate(from, { replace: true })
     } catch (err) {
-      setFailure(messageOf(err, mode === 'login' ? '登录失败，请稍后重试' : '注册失败，请稍后重试'))
+      setFailure(messageOf(err, mode === 'login' ? t('auth.loginFail') : t('auth.registerFail')))
     }
   }
 
@@ -93,23 +90,23 @@ export function AuthPage({ mode: initialMode }: { mode: Mode }) {
       <div className="page-in w-full max-w-md px-6 py-14 sm:rounded-2xl sm:border sm:border-line sm:bg-surface sm:px-8 sm:py-8">
         <button
           onClick={() => navigate(from, { replace: true })}
-          aria-label="返回"
+          aria-label={t('common.back')}
           className="mb-4 flex h-9 w-9 items-center justify-center rounded-full text-muted transition-colors hover:bg-white/10 hover:text-ink"
         >
           <CaretLeftIcon size={22} aria-hidden="true" />
         </button>
 
         <h1 className="text-2xl font-bold text-white">
-          {isLogin ? '欢迎回来' : '创建账号'}
+          {isLogin ? t('auth.welcomeBack') : t('auth.createAccount')}
         </h1>
         <p className="mt-2 text-sm text-muted">
-          {isLogin ? '登录后即可解锁会员、同步收藏与观看记录' : '用邮箱注册，畅享全站短剧'}
+          {isLogin ? t('auth.loginSubtitle') : t('auth.registerSubtitle')}
         </p>
 
         <form onSubmit={onSubmit} className="mt-7 flex flex-col gap-4" noValidate>
           <div>
             <label className="mb-1.5 block text-xs font-medium text-muted" htmlFor="email">
-              邮箱
+              {t('auth.email')}
             </label>
             <div className="flex h-12 items-center gap-2.5 rounded-xl border border-line bg-surface-2 px-4 focus-within:border-accent">
               <EnvelopeIcon size={20} className="shrink-0 text-muted" aria-hidden="true" />
@@ -124,7 +121,7 @@ export function AuthPage({ mode: initialMode }: { mode: Mode }) {
                 autoComplete="email"
                 autoCapitalize="none"
                 inputMode="email"
-                placeholder="请输入邮箱地址"
+                placeholder={t('auth.emailPlaceholder')}
                 className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted/60"
               />
               {email && (
@@ -134,7 +131,7 @@ export function AuthPage({ mode: initialMode }: { mode: Mode }) {
                     setEmail('')
                     if (errors.email) setErrors((s) => ({ ...s, email: undefined }))
                   }}
-                  aria-label="清除邮箱"
+                  aria-label={t('auth.clearEmail')}
                   tabIndex={-1}
                   className="shrink-0 rounded-full p-0.5 text-muted transition-colors hover:bg-white/10 hover:text-ink"
                 >
@@ -147,7 +144,7 @@ export function AuthPage({ mode: initialMode }: { mode: Mode }) {
 
           <div>
             <label className="mb-1.5 block text-xs font-medium text-muted" htmlFor="password">
-              密码
+              {t('auth.password')}
             </label>
             <div className="flex h-12 items-center gap-2.5 rounded-xl border border-line bg-surface-2 px-4 focus-within:border-accent">
               <LockKeyIcon size={20} className="shrink-0 text-muted" aria-hidden="true" />
@@ -160,13 +157,13 @@ export function AuthPage({ mode: initialMode }: { mode: Mode }) {
                   if (errors.password) setErrors((s) => ({ ...s, password: undefined }))
                 }}
                 autoComplete={isLogin ? 'current-password' : 'new-password'}
-                placeholder="请输入密码"
+                placeholder={t('auth.passwordPlaceholder')}
                 className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted/60"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
-                aria-label={showPassword ? '隐藏密码' : '显示密码'}
+                aria-label={showPassword ? t('auth.hidePassword') : t('auth.showPassword')}
                 tabIndex={-1}
                 className="shrink-0 rounded-full p-0.5 text-muted transition-colors hover:bg-white/10 hover:text-ink"
               >
@@ -187,22 +184,22 @@ export function AuthPage({ mode: initialMode }: { mode: Mode }) {
             disabled={submitting}
             className="mt-1 h-12 rounded-full bg-linear-to-r from-[#ff2d6f] to-[#ff6b9d] text-base font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
           >
-            {submitting ? '处理中...' : isLogin ? '登录' : '注册'}
+            {submitting ? t('auth.processing') : isLogin ? t('auth.login') : t('auth.register')}
           </button>
         </form>
 
         <p className="mt-6 text-center text-sm text-muted">
-          {isLogin ? '还没有账号？' : '已有账号？'}{' '}
+          {isLogin ? t('auth.noAccount') : t('auth.hasAccount')}{' '}
           <button
             onClick={() => switchMode(isLogin ? 'register' : 'login')}
             className="font-semibold text-accent transition-colors hover:text-accent-hover"
           >
-            {isLogin ? '立即注册' : '返回登录'}
+            {isLogin ? t('auth.registerNow') : t('auth.backToLogin')}
           </button>
         </p>
 
         <p className="mt-4 text-center text-xs text-muted/70">
-          继续即表示同意 <Link to="/dashboard/policy" className="underline">服务条款与隐私政策</Link>
+          {t('auth.agree')} <Link to="/dashboard/policy" className="underline">{t('auth.terms')}</Link>
         </p>
       </div>
     </div>

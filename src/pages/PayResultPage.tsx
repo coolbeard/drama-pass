@@ -11,17 +11,20 @@ import { CheckCircleIcon, CircleNotchIcon, XCircleIcon } from '@phosphor-icons/r
 import { lastOrderStore, orderRefStore } from '@/api/membership'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { useMe, useOrder } from '@/hooks/useMembership'
+import { useI18n } from '@/i18n/useI18n'
 import type { OrderStatus } from '@/types'
 
-const STATUS_TEXT: Record<OrderStatus, string> = {
-  pending: '支付确认中',
-  paid: '支付成功',
-  closed: '订单已关闭',
-  refunded: '订单已退款',
+const STATUS_KEY: Record<OrderStatus, string> = {
+  pending: 'payResult.pending',
+  paid: 'payResult.paid',
+  closed: 'payResult.closed',
+  refunded: 'payResult.refunded',
 }
 
 export function PayResultPage() {
-  useDocumentMeta('支付结果')
+  const { t, language } = useI18n()
+  const locale = language === 'zh' ? 'zh-CN' : 'en-US'
+  useDocumentMeta(t('payResult.title'))
   const [searchParams] = useSearchParams()
   // ref 精确关联本单（多订单并存不串单）→ 渠道附加的 orderId → 本地最近订单兜底
   const ref = searchParams.get('ref')
@@ -52,43 +55,43 @@ export function PayResultPage() {
 
   const desc =
     status === 'paid'
-      ? '会员权益已生效，现在可以观看全部剧集'
+      ? t('payResult.descPaid')
       : status === 'closed'
-        ? '订单超时未支付已自动关闭，可返回重新下单'
+        ? t('payResult.descClosed')
         : status === 'refunded'
-          ? '该订单已退款，如有疑问请联系客服'
-          : '正在向支付渠道确认结果，请勿关闭页面'
+          ? t('payResult.descRefunded')
+          : t('payResult.descPending')
 
   return (
     <div className="page-in flex min-h-dvh items-center justify-center bg-bg px-6 text-ink">
       <div className="w-full max-w-md rounded-2xl border border-line bg-surface p-8 text-center">
         <div className="mx-auto flex h-24 items-center justify-center">{icon}</div>
-        <h1 className="mt-2 text-xl font-bold">{orderId ? STATUS_TEXT[status ?? 'pending'] : '未找到订单'}</h1>
+        <h1 className="mt-2 text-xl font-bold">{orderId ? t(STATUS_KEY[status ?? 'pending']) : t('payResult.notFound')}</h1>
         <p className="mt-3 text-sm leading-relaxed text-muted">
-          {orderId ? desc : '未获取到订单信息，请从订阅页重新发起支付'}
+          {orderId ? desc : t('payResult.descNoOrder')}
         </p>
 
         {status === 'paid' && order && (
           <p className="mt-4 rounded-lg bg-[#4ecb8f]/10 px-3 py-2 text-xs text-[#4ecb8f]">
-            {order.planName} · 有效期至 {new Date(order.expiresAt).toLocaleDateString('zh-CN')}
+            {order.planName} · {t('payResult.validUntil', { date: new Date(order.expiresAt).toLocaleDateString(locale) })}
           </p>
         )}
-        {isLoading && <p className="mt-4 text-xs text-muted">正在查询订单...</p>}
-        {isError && <p className="mt-4 text-xs text-accent">订单查询失败，请稍后刷新</p>}
-        {!orderId && <p className="mt-4 text-xs text-muted">（可能是直接打开本页，或浏览器清理了本地数据）</p>}
+        {isLoading && <p className="mt-4 text-xs text-muted">{t('payResult.querying')}</p>}
+        {isError && <p className="mt-4 text-xs text-accent">{t('payResult.queryFail')}</p>}
+        {!orderId && <p className="mt-4 text-xs text-muted">{t('payResult.noOrderHint')}</p>}
 
         <div className="mt-7 flex flex-col gap-3">
           <Link
             to="/"
             className="rounded-full bg-linear-to-r from-[#ff2d6f] to-[#ff6b9d] py-3 text-sm font-bold text-white transition-opacity hover:opacity-90"
           >
-            返回首页观看
+            {t('payResult.backHome')}
           </Link>
           <Link
             to="/dashboard/subscribe"
             className="rounded-full border border-line py-3 text-sm text-ink transition-colors hover:bg-white/5"
           >
-            返回订阅页
+            {t('payResult.backSubscribe')}
           </Link>
         </div>
       </div>

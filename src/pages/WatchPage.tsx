@@ -19,6 +19,7 @@ import { useAuthStore } from '@/store/auth'
 import { authEntryPath } from '@/api/token'
 import { useMe } from '@/hooks/useMembership'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
+import { useI18n } from '@/i18n/useI18n'
 import {
   useIsFavorite,
   useProgress,
@@ -28,6 +29,7 @@ import {
 } from '@/hooks/useDramas'
 
 export function WatchPage() {
+  const { t } = useI18n()
   const { dramaId = '', episodeParam } = useParams()
   const navigate = useNavigate()
   // 返回：有站内上一页就退回，直接打开详情链接（无历史）则回首页
@@ -90,7 +92,7 @@ export function WatchPage() {
 
   // 浏览器标签显示当前剧名与集数，description 取剧情简介；离开播放页自动恢复默认
   useDocumentMeta(
-    detail?.title ? `${detail.title} 第${targetEpisode ?? 1}集` : undefined,
+    detail?.title ? `${detail.title} ${t('watch.episodeLabel', { n: targetEpisode ?? 1 })}` : undefined,
     detail?.description?.slice(0, 100),
   )
 
@@ -100,12 +102,12 @@ export function WatchPage() {
     </div>
   )
 
-  if (isLoading || checkingMembership) return centerBox('加载中...')
-  if (!detail) return centerBox('剧集不存在')
+  if (isLoading || checkingMembership) return centerBox(t('common.loading'))
+  if (!detail) return centerBox(t('watch.notFound'))
 
   const episode = episodes.find((e) => e.episodeNumber === targetEpisode)
-  if (!episode) return centerBox('分集不存在')
-  if (!episode.url) return centerBox('该集暂无播放资源')
+  if (!episode) return centerBox(t('watch.episodeNotFound'))
+  if (!episode.url) return centerBox(t('watch.noResource'))
 
   const currentIdx = episodes.findIndex((e) => e.episodeNumber === episode.episodeNumber)
   const prev = episodes[currentIdx - 1]
@@ -149,22 +151,22 @@ export function WatchPage() {
           <LockKeyIcon size={30} weight="fill" aria-hidden="true" />
         </span>
         <h1 className="text-xl font-semibold text-ink">
-          第 {episode.episodeNumber} 集需要订阅会员
+          {t('watch.needSubscribe', { n: episode.episodeNumber })}
         </h1>
-        <p className="max-w-sm text-sm text-muted">订阅会员后可观看全部剧集。</p>
+        <p className="max-w-sm text-sm text-muted">{t('watch.subscribeHint')}</p>
         <div className="mt-2 flex flex-wrap justify-center gap-3">
           <button
             onClick={() => navigate('/dashboard/subscribe')}
             className="rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-black transition-opacity hover:opacity-90"
           >
-            订阅会员
+            {t('common.subscribeNow')}
           </button>
           {firstFree && (
             <button
               onClick={() => goEpisode(firstFree)}
               className="rounded-lg bg-white/10 px-5 py-2.5 text-sm text-ink transition-colors hover:bg-white/15"
             >
-              从第 {firstFree} 集开始看
+              {t('watch.startFrom', { n: firstFree })}
             </button>
           )}
         </div>
@@ -185,20 +187,20 @@ export function WatchPage() {
         <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-accent/15 text-accent">
           <LockKeyIcon size={28} weight="fill" aria-hidden="true" />
         </span>
-        <h2 className="mt-4 text-base font-semibold text-ink">该集需要订阅会员</h2>
-        <p className="mt-2 text-sm text-muted">第 {memberModal} 集订阅会员后可观看</p>
+        <h2 className="mt-4 text-base font-semibold text-ink">{t('watch.thisEpisodeNeed')}</h2>
+        <p className="mt-2 text-sm text-muted">{t('watch.episodeSubscribeHint', { n: memberModal })}</p>
         <div className="mt-5 flex gap-3">
           <button
             onClick={() => setMemberModal(null)}
             className="flex-1 rounded-lg bg-white/10 py-2.5 text-sm text-ink transition-colors hover:bg-white/15"
           >
-            取消
+            {t('common.cancel')}
           </button>
           <button
             onClick={() => navigate('/dashboard/subscribe')}
             className="flex-1 rounded-lg bg-accent py-2.5 text-sm font-semibold text-black transition-opacity hover:opacity-90"
           >
-            立即订阅
+            {t('common.subscribeNow')}
           </button>
         </div>
       </div>
@@ -218,14 +220,14 @@ export function WatchPage() {
         <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#ffc53d]/15 text-[#ffc53d]">
           <StarIcon size={28} weight="fill" aria-hidden="true" />
         </span>
-        <h2 className="mt-4 text-base font-semibold text-ink">登录后即可收藏</h2>
-        <p className="mt-2 text-sm text-muted">收藏的短剧会同步到你的账号，随时接着看。</p>
+        <h2 className="mt-4 text-base font-semibold text-ink">{t('watch.loginToFav')}</h2>
+        <p className="mt-2 text-sm text-muted">{t('watch.loginToFavHint')}</p>
         <div className="mt-5 flex gap-3">
           <button
             onClick={() => setLoginHint(false)}
             className="flex-1 rounded-lg bg-white/10 py-2.5 text-sm text-ink transition-colors hover:bg-white/15"
           >
-            暂不登录
+            {t('watch.notNow')}
           </button>
           <button
             onClick={() => {
@@ -236,7 +238,7 @@ export function WatchPage() {
             }}
             className="flex-1 rounded-lg bg-accent py-2.5 text-sm font-semibold text-black transition-opacity hover:opacity-90"
           >
-            去登录
+            {t('common.goLogin')}
           </button>
         </div>
       </div>
@@ -255,12 +257,16 @@ export function WatchPage() {
             onClick={() => goEpisode(ep.episodeNumber)}
             title={
               paid
-                ? `第 ${ep.episodeNumber} 集 · ${isMember ? '会员可观看' : '订阅会员后可观看'}`
+                ? isMember
+                  ? t('watch.epTitleMember', { n: ep.episodeNumber })
+                  : t('watch.epTitleNeed', { n: ep.episodeNumber })
                 : ep.title
             }
             aria-label={
               paid
-                ? `第 ${ep.episodeNumber} 集，${isMember ? '会员可观看' : '需要订阅会员'}`
+                ? isMember
+                  ? t('watch.epLabelMember', { n: ep.episodeNumber })
+                  : t('watch.epLabelNeed', { n: ep.episodeNumber })
                 : undefined
             }
             className={`relative flex h-11 items-center justify-center rounded-lg text-sm transition-colors ${
@@ -301,14 +307,14 @@ export function WatchPage() {
           descExpanded ? '' : 'line-clamp-3'
         }`}
       >
-        {detail.description || '暂无简介'}
+        {detail.description || t('common.noDesc')}
       </p>
       {detail.description && (
         <button
           className="mt-1 text-xs text-muted transition-colors hover:text-accent"
           onClick={() => setDescExpanded((v) => !v)}
         >
-          {descExpanded ? '收起 ▲' : '展开 ▼'}
+          {descExpanded ? t('watch.collapse') : t('watch.expand')}
         </button>
       )}
     </>
@@ -320,7 +326,7 @@ export function WatchPage() {
       onClick={() => goEpisode(target)}
       disabled={!target}
       className="group pointer-events-auto relative flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white shadow-lg shadow-black/40 backdrop-blur-md transition-all hover:bg-white/20 disabled:pointer-events-none disabled:opacity-25"
-      aria-label={dir === 'prev' ? '上一集' : '下一集'}
+      aria-label={dir === 'prev' ? t('common.prevEpisode') : t('common.nextEpisode')}
     >
       {dir === 'prev' ? (
         <CaretUpIcon size={20} weight="bold" aria-hidden="true" />
@@ -328,7 +334,7 @@ export function WatchPage() {
         <CaretDownIcon size={20} weight="bold" aria-hidden="true" />
       )}
       <span className="pointer-events-none absolute right-12 top-1/2 -translate-y-1/2 whitespace-nowrap rounded-md bg-[#1a1a1a] px-3 py-1 text-xs opacity-0 shadow-lg transition-opacity group-hover:opacity-100">
-        {dir === 'prev' ? '上一集' : '下一集'}
+        {dir === 'prev' ? t('common.prevEpisode') : t('common.nextEpisode')}
       </span>
     </button>
   )
@@ -345,7 +351,7 @@ export function WatchPage() {
             url={episode.url}
             progress={progress}
             onBack={handleBack}
-            episodeLabel={`第 ${episode.episodeNumber} 集`}
+            episodeLabel={t('watch.episodeLabel', { n: episode.episodeNumber })}
             onEnded={() => goEpisode(next?.episodeNumber)}
             onProgress={(position, duration) =>
               saveProgress({
@@ -368,7 +374,7 @@ export function WatchPage() {
         <div className="absolute bottom-24 right-3 z-20 flex flex-col items-center gap-5 lg:hidden">
           <button
             onClick={handleToggleFavorite}
-            aria-label={isFavorite ? '取消收藏' : '收藏'}
+            aria-label={isFavorite ? t('common.unfavorite') : t('common.favorite')}
             className={`flex flex-col items-center gap-1 drop-shadow-lg ${
               isFavorite ? 'text-[#ffc53d]' : 'text-white'
             }`}
@@ -380,28 +386,28 @@ export function WatchPage() {
                 aria-hidden="true"
               />
             </span>
-            <span className="text-xs">{isFavorite ? '已收藏' : '收藏'}</span>
+            <span className="text-xs">{isFavorite ? t('common.favorited') : t('common.favorite')}</span>
           </button>
           <button
             onClick={() => setDrawerOpen(true)}
-            aria-label="选集"
+            aria-label={t('common.episodes')}
             className="flex flex-col items-center gap-1 text-white drop-shadow-lg"
           >
             <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white/15 backdrop-blur-md">
               <ListIcon size={24} weight="bold" aria-hidden="true" />
             </span>
-            <span className="text-xs">选集</span>
+            <span className="text-xs">{t('common.episodes')}</span>
           </button>
           <button
             onClick={() => goEpisode(next?.episodeNumber)}
             disabled={!next}
-            aria-label="下一集"
+            aria-label={t('common.nextEpisode')}
             className="flex flex-col items-center gap-1 text-white drop-shadow-lg disabled:opacity-40"
           >
             <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white/15 backdrop-blur-md">
               <SkipForwardIcon size={22} weight="fill" aria-hidden="true" />
             </span>
-            <span className="text-xs">下一集</span>
+            <span className="text-xs">{t('common.nextEpisode')}</span>
           </button>
         </div>
       </div>
@@ -413,7 +419,7 @@ export function WatchPage() {
             <h1 className="mb-1 text-xl font-bold leading-snug">{detail.title}</h1>
             <button
               onClick={handleToggleFavorite}
-              aria-label={isFavorite ? '取消收藏' : '收藏'}
+              aria-label={isFavorite ? t('common.unfavorite') : t('common.favorite')}
               className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition-colors ${
                 isFavorite
                   ? 'border-[#ffc53d]/60 bg-[#ffc53d]/10 text-[#ffc53d]'
@@ -425,11 +431,11 @@ export function WatchPage() {
                 weight={isFavorite ? 'fill' : 'regular'}
                 aria-hidden="true"
               />
-              {isFavorite ? '已收藏' : '收藏'}
+              {isFavorite ? t('common.favorited') : t('common.favorite')}
             </button>
           </div>
           <p className="text-sm text-muted">
-            第 {episode.episodeNumber} 集 · 共 {detail.totalEpisodes} 集
+            {t('watch.episodeLabel', { n: episode.episodeNumber })} · {t('watch.totalEpisodes', { n: detail.totalEpisodes })}
             {detail.score > 0 && <span className="ml-2 text-[#ffc53d]">★ {detail.score}</span>}
           </p>
 
@@ -449,7 +455,7 @@ export function WatchPage() {
 
           {/* 剧情简介：3 行截断 + 展开/收起 */}
           <div className="mt-4">
-            <h2 className="mb-1.5 text-sm font-semibold">剧情简介</h2>
+            <h2 className="mb-1.5 text-sm font-semibold">{t('watch.synopsis')}</h2>
             {descBlock()}
           </div>
         </div>
@@ -457,8 +463,8 @@ export function WatchPage() {
         {/* 选集：6 列网格 */}
         <div className="flex-1 overflow-y-auto p-5">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-sm font-semibold">全部选集</h2>
-            <span className="text-xs text-muted">共 {detail.totalEpisodes} 集</span>
+            <h2 className="text-sm font-semibold">{t('watch.allEpisodes')}</h2>
+            <span className="text-xs text-muted">{t('watch.totalEpisodes', { n: detail.totalEpisodes })}</span>
           </div>
           {episodeGrid('grid-cols-6')}
         </div>
@@ -494,7 +500,7 @@ export function WatchPage() {
                     : 'border-transparent text-muted'
                 }`}
               >
-                选集
+                {t('watch.episodesTab')}
               </button>
               <button
                 onClick={() => setDrawerTab('desc')}
@@ -504,12 +510,12 @@ export function WatchPage() {
                     : 'border-transparent text-muted'
                 }`}
               >
-                简介
+                {t('watch.descTab')}
               </button>
             </div>
             <button
               onClick={() => setDrawerOpen(false)}
-              aria-label="关闭"
+              aria-label={t('common.close')}
               className="flex h-9 w-9 items-center justify-center rounded-full text-muted transition-colors hover:bg-white/10 hover:text-ink"
             >
               <XIcon size={20} aria-hidden="true" />
@@ -521,8 +527,8 @@ export function WatchPage() {
             {drawerTab === 'episodes' ? (
               <>
                 <div className="mb-3 flex items-center justify-between">
-                  <h2 className="text-sm font-semibold">全部选集</h2>
-                  <span className="text-xs text-muted">共 {detail.totalEpisodes} 集</span>
+                  <h2 className="text-sm font-semibold">{t('watch.allEpisodes')}</h2>
+                  <span className="text-xs text-muted">{t('watch.totalEpisodes', { n: detail.totalEpisodes })}</span>
                 </div>
                 {episodeGrid('grid-cols-6')}
               </>
@@ -531,7 +537,7 @@ export function WatchPage() {
                 <div>
                   <h2 className="text-lg font-bold leading-snug">{detail.title}</h2>
                   <p className="mt-1 text-sm text-muted">
-                    第 {episode.episodeNumber} 集 · 共 {detail.totalEpisodes} 集
+                    {t('watch.episodeLabel', { n: episode.episodeNumber })} · {t('watch.totalEpisodes', { n: detail.totalEpisodes })}
                     {detail.score > 0 && (
                       <span className="ml-2 text-[#ffc53d]">★ {detail.score}</span>
                     )}
@@ -550,7 +556,7 @@ export function WatchPage() {
                   </div>
                 )}
                 <div>
-                  <h3 className="mb-1.5 text-sm font-semibold">剧情简介</h3>
+                  <h3 className="mb-1.5 text-sm font-semibold">{t('watch.synopsis')}</h3>
                   {descBlock()}
                 </div>
               </div>

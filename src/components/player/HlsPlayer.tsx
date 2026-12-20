@@ -10,6 +10,7 @@ import { useEffect, useRef } from 'react'
 import ArtPlayer from 'artplayer'
 import Hls from 'hls.js'
 import { PROGRESS_REPORT_INTERVAL, RESUME_MIN_SECONDS } from '@/config'
+import i18n from '@/i18n'
 import type { WatchProgress } from '@/types'
 import { usePlayerStore } from '@/store/player'
 
@@ -83,7 +84,7 @@ export function HlsPlayer({
         {
           name: 'topbar',
           html: `<div class="art-topbar-inner">
-            <span class="art-topbar-back" role="button" aria-label="返回">
+            <span class="art-topbar-back" role="button" aria-label="${i18n.t('common.back')}">
               <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M15.41 16.59 10.83 12l4.58-4.59L14 6l-6 6 6 6z"/></svg>
             </span>
             <span class="art-topbar-ep"></span>
@@ -111,7 +112,7 @@ export function HlsPlayer({
             hls.attachMedia(video)
             hlsRef.current = hls
           } else {
-            instance.notice.show = '当前浏览器不支持 HLS 播放'
+            instance.notice.show = i18n.t('watch.hlsUnsupported')
           }
         },
       },

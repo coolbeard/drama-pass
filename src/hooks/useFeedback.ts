@@ -5,22 +5,24 @@
 import { useMutation } from '@tanstack/react-query'
 import { feedbackApi } from '@/api/feedback'
 import { ApiRequestError } from '@/api/client'
+import i18n from '@/i18n'
 
-/** 后端错误码 → 用户可读文案（code 未强制枚举，按后端实际返回映射） */
-const FEEDBACK_ERROR_TEXT: Record<string, string> = {
-  RATE_LIMITED: '提交太频繁，请稍后再试',
-  TOO_MANY_REQUESTS: '提交太频繁，请稍后再试',
-  FEEDBACK_CHANNEL_NOT_CONFIGURED: '反馈功能暂未开放，请稍后再试',
-  FEEDBACK_NOT_CONFIGURED: '反馈功能暂未开放，请稍后再试',
-  NOT_CONFIGURED: '反馈功能暂未开放，请稍后再试',
-  UNAUTHORIZED: '登录已失效，请重新登录',
+/** 后端错误码 → i18n key（code 未强制枚举，按后端实际返回映射） */
+const FEEDBACK_ERROR_KEY: Record<string, string> = {
+  RATE_LIMITED: 'errors.FEEDBACK_FAST',
+  TOO_MANY_REQUESTS: 'errors.FEEDBACK_FAST',
+  FEEDBACK_CHANNEL_NOT_CONFIGURED: 'errors.FEEDBACK_CLOSED',
+  FEEDBACK_NOT_CONFIGURED: 'errors.FEEDBACK_CLOSED',
+  NOT_CONFIGURED: 'errors.FEEDBACK_CLOSED',
+  UNAUTHORIZED: 'errors.UNAUTHORIZED',
 }
 
 export function feedbackErrorText(err: unknown): string {
   if (err instanceof ApiRequestError) {
-    return FEEDBACK_ERROR_TEXT[err.code] ?? err.message
+    const key = FEEDBACK_ERROR_KEY[err.code]
+    return key ? i18n.t(key) : err.message
   }
-  return '提交失败，请稍后重试'
+  return i18n.t('errors.FEEDBACK_FAIL')
 }
 
 /** 提交反馈：需登录，页面负责登录态校验 */

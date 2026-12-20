@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { CaretLeftIcon, CaretRightIcon, PlayIcon } from '@phosphor-icons/react'
+import { useI18n } from '@/i18n/useI18n'
 import type { AdItem } from '@/types'
 
 interface HeroBannerProps {
@@ -23,6 +24,7 @@ function resolveLink(linkUrl: string | null): { type: 'route' | 'external'; to: 
 }
 
 export function HeroBanner({ items, autoPlay = 5000 }: HeroBannerProps) {
+  const { t } = useI18n()
   const [active, setActive] = useState(0)
   const navigate = useNavigate()
 
@@ -70,7 +72,7 @@ export function HeroBanner({ items, autoPlay = 5000 }: HeroBannerProps) {
 
   // -mt-16 抵消全局 main 的 pt-16，让 banner 从页面最顶端铺满、header 浮在其上
   return (
-    <section className="-mt-16 lg:-mt-18" aria-label="精选推荐">
+    <section className="-mt-16 lg:-mt-18" aria-label={t('home.featured')}>
       <div
         className="group/banner relative mx-auto aspect-3/1 w-full max-w-480 overflow-hidden max-md:aspect-video max-sm:aspect-4/3 touch-pan-y"
         onTouchStart={onTouchStart}
@@ -86,7 +88,7 @@ export function HeroBanner({ items, autoPlay = 5000 }: HeroBannerProps) {
               }`}
               onClick={open}
             >
-              <img className="block h-full w-full object-cover" src={ad.mediaUrl ?? undefined} alt={ad.title ?? '广告'} />
+              <img className="block h-full w-full object-cover" src={ad.mediaUrl ?? undefined} alt={ad.title ?? t('home.ad')} />
               <div className="absolute inset-0 z-2">
                 {/* 整体暗角：中心亮、四周暗（仿参考站主视觉） */}
                 <span className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_28%,rgba(0,0,0,0.68)_100%)]" />
@@ -102,7 +104,7 @@ export function HeroBanner({ items, autoPlay = 5000 }: HeroBannerProps) {
                   )}
                   <button type="button" className="inline-flex h-14 items-center gap-2 rounded-full bg-white px-9 text-lg font-bold text-[#141516] transition hover:scale-[1.04] hover:bg-[#f0f0f0] max-md:h-10.5 max-md:px-5 max-md:text-sm">
                     <PlayIcon size={18} weight="fill" aria-hidden="true" />
-                    Play
+                    {t('home.play')}
                   </button>
                 </div>
               </div>
@@ -113,10 +115,10 @@ export function HeroBanner({ items, autoPlay = 5000 }: HeroBannerProps) {
         {items.length > 1 && (
           <>
             {/* 左右切换按钮：宽度 ≥ md 且鼠标设备才渲染；鼠标移到 banner 上才浮现，移走消失；手机端左右滑动切图 */}
-            <button className="absolute left-4 top-1/2 z-10 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white opacity-0 backdrop-blur-md transition-all duration-200 group-hover/banner:opacity-100 hover:bg-white/20 md:can-hover:flex" onClick={() => go(-1)} aria-label="上一个">
+            <button className="absolute left-4 top-1/2 z-10 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white opacity-0 backdrop-blur-md transition-all duration-200 group-hover/banner:opacity-100 hover:bg-white/20 md:can-hover:flex" onClick={() => go(-1)} aria-label={t('common.prevEpisode')}>
               <CaretLeftIcon size={28} weight="bold" aria-hidden="true" />
             </button>
-            <button className="absolute right-4 top-1/2 z-10 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white opacity-0 backdrop-blur-md transition-all duration-200 group-hover/banner:opacity-100 hover:bg-white/20 md:can-hover:flex" onClick={() => go(1)} aria-label="下一个">
+            <button className="absolute right-4 top-1/2 z-10 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white opacity-0 backdrop-blur-md transition-all duration-200 group-hover/banner:opacity-100 hover:bg-white/20 md:can-hover:flex" onClick={() => go(1)} aria-label={t('common.nextEpisode')}>
               <CaretRightIcon size={28} weight="bold" aria-hidden="true" />
             </button>
             <div className="absolute bottom-[8%] right-5 z-10 flex gap-2 max-md:bottom-[5%] sm:right-25">
@@ -127,7 +129,7 @@ export function HeroBanner({ items, autoPlay = 5000 }: HeroBannerProps) {
                     i === active ? 'w-7.5 bg-white' : 'w-2 bg-white/35'
                   }`}
                   onClick={() => setActive(i)}
-                  aria-label={`第 ${i + 1} 张`}
+                  aria-label={t('home.slide', { n: i + 1 })}
                 />
               ))}
             </div>

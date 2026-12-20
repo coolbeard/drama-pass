@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { PlayIcon } from '@phosphor-icons/react'
+import { useI18n } from '@/i18n/useI18n'
 
 /** 首页传完整 VideoItem；收藏/历史传本地快照，故这些字段可选 */
 export interface DramaCardData {
@@ -37,6 +38,7 @@ interface DramaCardProps {
 }
 
 export function DramaCard({ video, subtitle }: DramaCardProps) {
+  const { t } = useI18n()
   const playUrl = `/watch/${video.id}`
   const score = video.score ?? 0
   const [coverBroken, setCoverBroken] = useState(false)
@@ -45,7 +47,7 @@ export function DramaCard({ video, subtitle }: DramaCardProps) {
   const showPlaceholder = coverBroken || !video.cover
   return (
     <article className="group relative mb-1 flex min-w-0 flex-col gap-2.5 rounded-xl origin-top transition-transform duration-400 ease-out can-hover:hover:z-10 can-hover:hover:scale-113">
-      <Link to={playUrl} className="relative block aspect-3/4 w-full shrink-0 overflow-hidden rounded-lg bg-surface-2 can-hover:hover:rounded-xl can-hover:hover:shadow-[0_10px_50px_rgba(52,52,52,0.9)]" aria-label={`播放 ${video.title}`}>
+      <Link to={playUrl} className="relative block aspect-3/4 w-full shrink-0 overflow-hidden rounded-lg bg-surface-2 can-hover:hover:rounded-xl can-hover:hover:shadow-[0_10px_50px_rgba(52,52,52,0.9)]" aria-label={t('common.playDrama', { title: video.title })}>
         {/* 封面 / 碎图占位：占位居中显示标题，PC hover 时让位给浮层 */}
         {showPlaceholder ? (
           <div
@@ -78,8 +80,8 @@ export function DramaCard({ video, subtitle }: DramaCardProps) {
             <div className="mb-2.5 text-xs text-[#b8b9c0]">
               {subtitle ?? (
                 <>
-                  {video.platform ?? '短剧'} · {video.episodeCount}集
-                  {video.status === 1 && <span className="text-accent"> · 更新中</span>}
+                  {video.platform ?? t('common.drama')} · {t('common.episodesNum', { n: video.episodeCount ?? 0 })}
+                  {video.status === 1 && <span className="text-accent"> · {t('common.updating')}</span>}
                 </>
               )}
             </div>

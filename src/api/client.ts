@@ -6,6 +6,7 @@ import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios'
 import { config } from '@/config'
 import { tokenStore } from '@/api/token'
 import { trackingHeaders } from '@/api/tracking'
+import i18n from '@/i18n'
 import type { ApiError, ApiResponse, RefreshResult } from '@/types'
 
 export const httpClient = axios.create({
@@ -67,14 +68,14 @@ async function refreshTokens(): Promise<string> {
 /** 401 时刷新 token 并重试原请求；并发请求共用一次刷新 */
 async function handleUnauthorized(original: RetryConfig) {
   if (original._retried) {
-    throw new ApiRequestError('UNAUTHORIZED', '登录已失效，请重新登录')
+    throw new ApiRequestError('UNAUTHORIZED', i18n.t('errors.UNAUTHORIZED'))
   }
 
   if (isRefreshing) {
     return new Promise((resolve, reject) => {
       waitQueue.push((token) => {
         if (!token) {
-          reject(new ApiRequestError('UNAUTHORIZED', '登录已过期，请重新登录'))
+          reject(new ApiRequestError('UNAUTHORIZED', i18n.t('errors.UNAUTHORIZED_EXPIRED')))
           return
         }
         original._retried = true
@@ -94,7 +95,7 @@ async function handleUnauthorized(original: RetryConfig) {
   } catch {
     flushQueue(null)
     tokenStore.clear()
-    throw new ApiRequestError('UNAUTHORIZED', '登录已过期，请重新登录')
+    throw new ApiRequestError('UNAUTHORIZED', i18n.t('errors.UNAUTHORIZED_EXPIRED'))
   } finally {
     isRefreshing = false
   }
@@ -108,7 +109,7 @@ httpClient.interceptors.response.use(
     if (body && typeof body === 'object' && 'success' in body) {
       if (!body.success) {
         const err = (body as unknown as { error?: ApiError }).error
-        throw new ApiRequestError(err?.code ?? 'UNKNOWN', err?.message ?? '请求失败')
+        throw new ApiRequestError(err?.code ?? 'UNKNOWN', err?.message ?? i18n.t('errors.REQUEST_FAILED'))
       }
       return body.data
     }

@@ -2,10 +2,12 @@
 import { Link } from 'react-router-dom'
 import { useProgressList } from '@/hooks/useDramas'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
+import { useI18n } from '@/i18n/useI18n'
 
 export function WatchlistPage() {
+  const { t } = useI18n()
   const { data: list, isLoading } = useProgressList()
-  useDocumentMeta('我的追剧')
+  useDocumentMeta(t('header.watchlist'))
 
   const gridClass =
     'grid grid-cols-8 gap-5 max-[1590px]:grid-cols-7 max-[1380px]:grid-cols-6 max-[1180px]:grid-cols-5 max-[1024px]:grid-cols-4 max-[720px]:gap-2 max-[512px]:grid-cols-3'
@@ -13,7 +15,7 @@ export function WatchlistPage() {
   if (isLoading) {
     return (
       <div className="page-in mx-auto max-w-300 px-6 py-10">
-        <p className="py-12 text-center text-muted">加载中...</p>
+        <p className="py-12 text-center text-muted">{t('common.loading')}</p>
       </div>
     )
   }
@@ -21,10 +23,10 @@ export function WatchlistPage() {
   if (!list?.length) {
     return (
       <div className="page-in mx-auto max-w-300 px-6 py-10">
-        <h1 className="mb-2 text-3xl">我的追剧</h1>
-        <p className="py-12 text-center text-muted">还没有观看记录，去看一部吧</p>
+        <h1 className="mb-2 text-3xl">{t('header.watchlist')}</h1>
+        <p className="py-12 text-center text-muted">{t('dashboard.historyEmpty')}</p>
         <Link className="inline-block rounded-lg bg-accent px-5 py-2.5 text-sm text-white transition-colors hover:bg-accent-hover" to="/">
-          去发现
+          {t('common.discover')}
         </Link>
       </div>
     )
@@ -32,8 +34,8 @@ export function WatchlistPage() {
 
   return (
     <div className="mx-auto max-w-300 px-6 py-10">
-      <h1 className="mb-2 text-3xl">我的追剧</h1>
-      <p className="mb-8 text-sm text-muted">共 {list.length} 部 · 按最近观看排序</p>
+      <h1 className="mb-2 text-3xl">{t('header.watchlist')}</h1>
+      <p className="mb-8 text-sm text-muted">{t('watchlist.total', { n: list.length })}</p>
       <div className={gridClass}>
         {list.map((p) => (
           <Link key={p.videoId} to={`/watch/${p.videoId}`} className="group relative mb-1 flex min-w-0 flex-col gap-2.5">
@@ -54,7 +56,9 @@ export function WatchlistPage() {
                 {p.title}
               </h3>
               <p className="text-xs text-muted">
-                {p.duration > 0 ? `第 ${p.episodeNumber} 集 · 已看 ${Math.round((p.position / p.duration) * 100)}%` : '继续观看'}
+                {p.duration > 0
+                  ? t('dashboard.progress', { n: p.episodeNumber, pct: Math.round((p.position / p.duration) * 100) })
+                  : t('watchlist.continue')}
               </p>
             </div>
           </Link>

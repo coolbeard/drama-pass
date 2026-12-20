@@ -4,20 +4,24 @@
  */
 import { useState } from 'react'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
+import { useI18n } from '@/i18n/useI18n'
 import { POLICY_DOCS } from '@/content/policies'
+import { POLICY_DOCS_EN } from '@/content/policies.en'
 
 export function PolicyPanel() {
-  useDocumentMeta('政策与隐私')
+  const { t, language } = useI18n()
+  useDocumentMeta(t('policy.title'))
+  const docs = language === 'zh' ? POLICY_DOCS : POLICY_DOCS_EN
   const [activeId, setActiveId] = useState(POLICY_DOCS[0].id)
-  const doc = POLICY_DOCS.find((d) => d.id === activeId) ?? POLICY_DOCS[0]
+  const doc = docs.find((d) => d.id === activeId) ?? docs[0]
 
   return (
     <>
-      <h1 className="mb-5 hidden text-2xl font-bold lg:block">政策与隐私</h1>
+      <h1 className="mb-5 hidden text-2xl font-bold lg:block">{t('policy.title')}</h1>
       <div className="w-full">
         {/* Tab 切换：贴合内容宽度，靠左排布 */}
         <div className="flex w-fit gap-1 overflow-x-auto rounded-xl border border-line bg-surface p-1">
-          {POLICY_DOCS.map((d) => (
+          {docs.map((d) => (
             <button
               key={d.id}
               type="button"
@@ -62,7 +66,7 @@ export function PolicyPanel() {
           </div>
 
           <p className="mt-8 border-t border-line pt-4 text-xs text-muted/70">
-            如对本页内容有疑问，可通过用户协议或隐私政策中的联系方式与我们联系。
+            {t('policy.footer')}
           </p>
         </article>
       </div>

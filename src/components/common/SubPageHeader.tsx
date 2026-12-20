@@ -5,8 +5,10 @@
  */
 import { useNavigate } from 'react-router-dom'
 import { CaretLeftIcon } from '@phosphor-icons/react'
+import { useI18n } from '@/i18n/useI18n'
 
 export function SubPageHeader({ title, fallbackTo = '/dashboard' }: { title: string; fallbackTo?: string }) {
+  const { t } = useI18n()
   const navigate = useNavigate()
   const back = () => {
     if ((window.history.state?.idx ?? 0) > 0) navigate(-1)
@@ -18,7 +20,7 @@ export function SubPageHeader({ title, fallbackTo = '/dashboard' }: { title: str
       <div className="relative flex min-h-14 items-center pt-[env(safe-area-inset-top)]">
         <button
           onClick={back}
-          aria-label="返回"
+          aria-label={t('common.back')}
           className="absolute left-2 flex h-10 w-10 items-center justify-center rounded-full text-ink transition-colors hover:bg-white/10"
         >
           <CaretLeftIcon size={24} aria-hidden="true" />

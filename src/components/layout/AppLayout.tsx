@@ -3,8 +3,10 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { MagnifyingGlassIcon, UserIcon } from '@phosphor-icons/react'
 import { useAuthStore } from '@/store/auth'
+import { useI18n } from '@/i18n/useI18n'
 
 export function AppLayout() {
+  const { t } = useI18n()
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
@@ -57,10 +59,10 @@ export function AppLayout() {
             </Link>
             <nav className="flex gap-7 max-sm:hidden">
               <NavLink to="/" end className={navClass}>
-                首页
+                {t('header.home')}
               </NavLink>
               <NavLink to="/dashboard/history" className={navClass}>
-                我的追剧
+                {t('header.watchlist')}
               </NavLink>
             </nav>
           </div>
@@ -73,15 +75,15 @@ export function AppLayout() {
             >
               <input
                 className="min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-white/60"
-                placeholder="搜索短剧..."
-                aria-label="搜索短剧"
+                placeholder={t('header.searchPlaceholder')}
+                aria-label={t('common.search')}
                 value={keyword}
                 onChange={(e) => setKeyword(e.target.value)}
               />
               <button
                 className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white transition-colors hover:bg-white/15"
                 type="submit"
-                aria-label="搜索"
+                aria-label={t('common.search')}
               >
                 <MagnifyingGlassIcon size={18} weight="bold" aria-hidden="true" />
               </button>
@@ -89,7 +91,7 @@ export function AppLayout() {
             {/* 个人中心入口：所有屏宽统一用头像，登录与否都进 /dashboard（PC 自动进历史，手机停在首页） */}
             <Link
               to="/dashboard"
-              aria-label="个人中心"
+              aria-label={t('header.profile')}
               className="flex h-10 w-10 overflow-hidden shrink-0 items-center justify-center rounded-full bg-linear-to-br from-[#ff8fa8] to-accent text-sm font-bold text-white transition-transform can-hover:hover:scale-105"
             >
               {isAuthenticated && user

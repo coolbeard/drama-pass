@@ -27,13 +27,14 @@ import { DramaCard } from '@/components/common/DramaCard'
 import { SubPageHeader } from '@/components/common/SubPageHeader'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { Empty } from '@/components/common/Empty'
+import { useI18n } from '@/i18n/useI18n'
 
-/** 手机二级页标题：根据当前子路由从菜单里取，避免每个面板重复写返回栏 */
-function subTitleOf(pathname: string) {
+/** 手机二级页标题：根据当前子路由从菜单里取，返回 i18n key，渲染时 t() */
+function subTitleOf(pathname: string): string {
   const key = pathname.split('/').filter(Boolean)[1]
   // 会员订阅入口在用户卡里，菜单不再列出，但返回栏仍需正确标题
-  if (key === 'subscribe') return '会员订阅'
-  return DASHBOARD_MENU.find((m) => m.key === key)?.label ?? '个人中心'
+  if (key === 'subscribe') return 'dashboard.subscribe'
+  return DASHBOARD_MENU.find((m) => m.key === key)?.label ?? 'dashboard.profile'
 }
 
 export type DashboardMenuKey =
@@ -53,33 +54,33 @@ export const DASHBOARD_MENU: Array<{
 }> = [
   {
     key: 'history',
-    label: '观看历史',
+    label: 'dashboard.history',
     icon: <ClockCounterClockwiseIcon size={24} aria-hidden="true" />,
   },
   {
     key: 'favorites',
-    label: '我的收藏',
+    label: 'dashboard.favorites',
     icon: <StarIcon size={24} weight="bold" aria-hidden="true" />,
   },
   {
     key: 'language',
-    label: '语言',
-    desc: '中文',
+    label: 'dashboard.language',
+    desc: 'language.currentShort',
     icon: <TranslateIcon size={24} aria-hidden="true" />,
   },
   {
     key: 'settings',
-    label: '设置',
+    label: 'dashboard.settings',
     icon: <GearIcon size={24} aria-hidden="true" />,
   },
   {
     key: 'feedback',
-    label: '反馈',
+    label: 'dashboard.feedback',
     icon: <ChatCircleTextIcon size={24} aria-hidden="true" />,
   },
   {
     key: 'policy',
-    label: '政策与隐私',
+    label: 'dashboard.policy',
     icon: <FileTextIcon size={24} aria-hidden="true" />,
   },
 ]
@@ -90,6 +91,8 @@ const GRID_CLASS =
 
 /** 订阅渐变背景的用户信息卡（PC 侧栏 / 手机设置首页共用） */
 function UserCard({ showHint }: { showHint: (msg: string) => void }) {
+  const { t, language } = useI18n()
+  const dateLocale = language === 'zh' ? 'zh-CN' : 'en-US'
   const { user, isAuthenticated, logout } = useAuth()
   const { data: me } = useMe()
   const expiresAt = me?.user?.membershipExpiresAt
@@ -100,9 +103,9 @@ function UserCard({ showHint }: { showHint: (msg: string) => void }) {
     setConfirmLogout(false)
     try {
       await logout()
-      showHint('已退出登录')
+      showHint(t('dashboard.loggedOut'))
     } catch {
-      showHint('已退出登录')
+      showHint(t('dashboard.loggedOut'))
     }
   }
 
@@ -124,15 +127,15 @@ function UserCard({ showHint }: { showHint: (msg: string) => void }) {
           )}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-base font-semibold">{isAuthenticated && user ? user.username : '未登录'}</p>
-          <p className="text-xs text-white/75">{isAuthenticated && user ? `ID: ${user.id.slice(0, 8)}` : '登录后同步收藏与记录'}</p>
+          <p className="truncate text-base font-semibold">{isAuthenticated && user ? user.username : t('dashboard.notLogin')}</p>
+          <p className="text-xs text-white/75">{isAuthenticated && user ? `ID: ${user.id.slice(0, 8)}` : t('dashboard.loginSyncHint')}</p>
         </div>
         {isAuthenticated ? (
           <button
             onClick={() => setConfirmLogout(true)}
             className="shrink-0 rounded-full bg-white/20 px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-white/30"
           >
-            退出
+            {t('common.logout')}
           </button>
         ) : (
           <Link
@@ -140,7 +143,7 @@ function UserCard({ showHint }: { showHint: (msg: string) => void }) {
             state={{ from: '/dashboard' }}
             className="shrink-0 rounded-full bg-white/20 px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-white/30"
           >
-            登录
+            {t('common.login')}
           </Link>
         )}
       </div>
@@ -157,22 +160,22 @@ function UserCard({ showHint }: { showHint: (msg: string) => void }) {
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
-            aria-label="退出登录确认"
+            aria-label={t('dashboard.logoutConfirm')}
           >
-            <p className="text-base font-semibold">确认退出登录？</p>
-            <p className="mt-1.5 text-sm text-muted">退出后需要重新登录才能同步收藏与记录。</p>
+            <p className="text-base font-semibold">{t('dashboard.logoutConfirm')}</p>
+            <p className="mt-1.5 text-sm text-muted">{t('dashboard.logoutDesc')}</p>
             <div className="mt-5 flex gap-2.5">
               <button
                 onClick={() => setConfirmLogout(false)}
                 className="flex-1 rounded-full border border-line bg-surface-2 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-white/10"
               >
-                取消
+                {t('common.cancel')}
               </button>
               <button
                 onClick={onLogout}
                 className="flex-1 rounded-full bg-accent py-2.5 text-sm font-bold text-white transition-colors hover:bg-accent-hover"
               >
-                确认退出
+                {t('dashboard.confirmLogout')}
               </button>
             </div>
           </div>
@@ -185,15 +188,15 @@ function UserCard({ showHint }: { showHint: (msg: string) => void }) {
         <CrownIcon size={22} weight="fill" aria-hidden="true" />
         <span className="text-base font-bold">
           {isMember && expiresAt
-            ? `会员有效期至 ${new Date(expiresAt).toLocaleDateString('zh-CN')}`
-            : '解锁全剧畅看'}
+            ? t('dashboard.memberUntil', { date: new Date(expiresAt).toLocaleDateString(dateLocale) })
+            : t('dashboard.unlockAll')}
         </span>
       </div>
       <Link
         to="/dashboard/subscribe"
         className="relative mt-3.5 block w-full rounded-full bg-white py-2.5 text-center text-sm font-bold text-[#e53055] transition-transform can-hover:hover:scale-[1.02]"
       >
-        {isMember ? '延长有效期' : '立即订阅'}
+        {isMember ? t('dashboard.extendValidity') : t('common.subscribeNow')}
       </Link>
     </div>
   )
@@ -201,6 +204,7 @@ function UserCard({ showHint }: { showHint: (msg: string) => void }) {
 
 /** 菜单列表：PC 竖排在侧栏，手机作为设置首页的主列表，每项对应一个子路由 */
 function MenuList() {
+  const { t } = useI18n()
   return (
     <nav className="flex flex-col gap-0.5 rounded-2xl border border-line bg-surface p-1.5 lg:gap-1 lg:p-2.5">
       {DASHBOARD_MENU.map((m) => (
@@ -217,8 +221,8 @@ function MenuList() {
             <>
               <span className={isActive ? 'text-accent' : 'text-muted'}>{m.icon}</span>
               <span className="min-w-0 flex-1">
-                {m.label}
-                {m.desc && <span className="block text-xs font-normal text-muted">{m.desc}</span>}
+                {t(m.label)}
+                {m.desc && <span className="block text-xs font-normal text-muted">{t(m.desc)}</span>}
               </span>
               <CaretRightIcon size={18} className="text-muted" aria-hidden="true" />
             </>
@@ -230,6 +234,7 @@ function MenuList() {
 }
 
 export function DashboardPage() {
+  const { t } = useI18n()
   const { pathname } = useLocation()
   const isIndex = pathname === '/dashboard' || pathname === '/dashboard/'
   const [hint, setHint] = useState<string | null>(null)
@@ -254,7 +259,7 @@ export function DashboardPage() {
       {/* 主区：手机端个人中心（首页 + 二级页）统一用 SubPageHeader，PC 由左侧菜单导航。
           key=pathname 让切子菜单时只有内容重挂载播放淡入，左侧栏不动。 */}
       <section className="min-w-0 flex-1">
-        <SubPageHeader title={subTitleOf(pathname)} fallbackTo={isIndex ? '/' : '/dashboard'} />
+        <SubPageHeader title={t(subTitleOf(pathname))} fallbackTo={isIndex ? '/' : '/dashboard'} />
         <div key={pathname} className="page-in">
           <Outlet />
         </div>
@@ -271,7 +276,8 @@ export function DashboardPage() {
 
 /** /dashboard index：PC 自动进观看历史，手机显示外层设置首页 */
 export function DashboardHome() {
-  useDocumentMeta('个人中心')
+  const { t } = useI18n()
+  useDocumentMeta(t('dashboard.profile'))
   const isMobile = typeof window !== 'undefined' && window.matchMedia('(max-width: 1023px)').matches
   const [hint, setHint] = useState<string | null>(null)
   const hintTimer = useRef<number | undefined>(undefined)
@@ -300,34 +306,35 @@ export function DashboardHome() {
 }
 
 export function FavoritesPanel() {
-  useDocumentMeta('我的收藏')
+  const { t } = useI18n()
+  useDocumentMeta(t('dashboard.favorites'))
   const { data: favorites, isLoading } = useFavorites()
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
   return (
     <>
-      <h1 className="mb-5 hidden text-2xl font-bold lg:block">我的收藏</h1>
+      <h1 className="mb-5 hidden text-2xl font-bold lg:block">{t('dashboard.favorites')}</h1>
       {isLoading ? (
-        <p className="py-12 text-center text-muted">加载中...</p>
+        <p className="py-12 text-center text-muted">{t('common.loading')}</p>
       ) : favorites?.length ? (
         <div className={GRID_CLASS}>
           {favorites.map((f) => (
             <DramaCard
               key={f.videoId}
               video={{ id: f.videoId, title: f.title, cover: f.cover }}
-              subtitle={`共 ${f.episodeCount} 集`}
+              subtitle={t('dashboard.totalEpisodes', { n: f.episodeCount })}
             />
           ))}
         </div>
       ) : isAuthenticated ? (
         <Empty
           icon={<StarIcon size={44} weight="regular" aria-hidden="true" />}
-          text="还没有收藏，去看一部吧"
+          text={t('dashboard.favEmpty')}
         />
       ) : (
         <Empty
           icon={<StarIcon size={44} weight="regular" aria-hidden="true" />}
-          text="登录后即可收藏喜欢的短剧"
-          actionText="去登录"
+          text={t('dashboard.favLoginEmpty')}
+          actionText={t('common.goLogin')}
           actionTo={authEntryPath()}
           actionState={{ from: '/dashboard/favorites' }}
         />
@@ -337,29 +344,31 @@ export function FavoritesPanel() {
 }
 
 export function HistoryPanel() {
-  useDocumentMeta('观看历史')
+  const { t } = useI18n()
+  useDocumentMeta(t('dashboard.history'))
   const { data: history, isLoading } = useProgressList()
   return (
     <>
-      <h1 className="mb-5 hidden text-2xl font-bold lg:block">观看历史</h1>
+      <h1 className="mb-5 hidden text-2xl font-bold lg:block">{t('dashboard.history')}</h1>
       {isLoading ? (
-        <p className="py-12 text-center text-muted">加载中...</p>
+        <p className="py-12 text-center text-muted">{t('common.loading')}</p>
       ) : history?.length ? (
         <div className={GRID_CLASS}>
           {history.map((h) => (
             <DramaCard
               key={h.videoId}
               video={{ id: h.videoId, title: h.title, cover: h.cover }}
-              subtitle={`第 ${h.episodeNumber} 集 · 已看 ${
-                h.duration > 0 ? Math.round((h.position / h.duration) * 100) : 0
-              }%`}
+              subtitle={t('dashboard.progress', {
+                n: h.episodeNumber,
+                pct: h.duration > 0 ? Math.round((h.position / h.duration) * 100) : 0,
+              })}
             />
           ))}
         </div>
       ) : (
         <Empty
           icon={<ClockCounterClockwiseIcon size={44} weight="regular" aria-hidden="true" />}
-          text="还没有观看记录，去看一部吧"
+          text={t('dashboard.historyEmpty')}
         />
       )}
     </>

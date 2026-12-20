@@ -6,6 +6,7 @@ import { DramaCard } from '@/components/common/DramaCard'
 import { HeroBanner } from '@/components/common/HeroBanner'
 import { useHomeFeed, useLatest, useSearch } from '@/hooks/useDramas'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
+import { useI18n } from '@/i18n/useI18n'
 import type { VideoItem } from '@/types'
 
 /**
@@ -13,6 +14,7 @@ import type { VideoItem } from '@/types'
  * PC 点左右圆形按钮翻页；手机直接左右拖动（原生滚动，无滚动条）。
  */
 function FloorRow({ title, items }: { title: string; items: VideoItem[] }) {
+  const { t } = useI18n()
   const scrollRef = useRef<HTMLDivElement>(null)
   const [canLeft, setCanLeft] = useState(false)
   const [canRight, setCanRight] = useState(false)
@@ -102,7 +104,7 @@ function FloorRow({ title, items }: { title: string; items: VideoItem[] }) {
           >
             <button
               onClick={() => scrollByPage(-1)}
-              aria-label="向左翻页"
+              aria-label={t('home.pageLeft')}
               className="absolute left-4 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white opacity-0 backdrop-blur-md transition-all duration-200 group-hover/floor:opacity-100 hover:bg-white/20"
             >
               <CaretLeftIcon size={28} weight="bold" aria-hidden="true" />
@@ -118,7 +120,7 @@ function FloorRow({ title, items }: { title: string; items: VideoItem[] }) {
           >
             <button
               onClick={() => scrollByPage(1)}
-              aria-label="向右翻页"
+              aria-label={t('home.pageRight')}
               className="absolute right-4 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white opacity-0 backdrop-blur-md transition-all duration-200 group-hover/floor:opacity-100 hover:bg-white/20"
             >
               <CaretRightIcon size={28} weight="bold" aria-hidden="true" />
@@ -131,10 +133,11 @@ function FloorRow({ title, items }: { title: string; items: VideoItem[] }) {
 }
 
 export function HomePage() {
+  const { t } = useI18n()
   const [searchParams] = useSearchParams()
   const keyword = searchParams.get('q') ?? ''
   const searchingNow = keyword.trim().length > 0
-  useDocumentMeta(searchingNow ? `搜索 ${keyword}` : undefined)
+  useDocumentMeta(searchingNow ? t('home.searchResults', { keyword }) : undefined)
 
   const { data: feed, isLoading } = useHomeFeed()
   const { data: searchResult, isFetching: searching } = useSearch(keyword)
@@ -154,7 +157,7 @@ export function HomePage() {
       {!searchingNow &&
         (isLoading || !feed ? (
           <div className="flex min-h-75 items-center justify-center">
-            <p className="py-12 text-center text-muted">加载中...</p>
+            <p className="py-12 text-center text-muted">{t('common.loading')}</p>
           </div>
         ) : (
           <HeroBanner items={feed.banners} />
@@ -164,10 +167,10 @@ export function HomePage() {
         {searchingNow ? (
           <>
             <h2 className="mb-5 mt-2 text-[clamp(20px,1.8vw,26px)] font-bold leading-tight text-white">
-              {keyword} 的搜索结果
+              {t('home.searchResults', { keyword })}
             </h2>
             {searching ? (
-              <p className="py-12 text-center text-muted">搜索中...</p>
+              <p className="py-12 text-center text-muted">{t('home.searching')}</p>
             ) : searchResult?.items.length ? (
               <div className={gridClass}>
                 {searchResult.items.map((video) => (
@@ -175,11 +178,11 @@ export function HomePage() {
                 ))}
               </div>
             ) : (
-              <p className="py-12 text-center text-muted">没有找到相关剧集</p>
+              <p className="py-12 text-center text-muted">{t('home.noResults')}</p>
             )}
           </>
         ) : isLoading || !feed ? (
-          <p className="py-12 text-center text-muted">加载中...</p>
+          <p className="py-12 text-center text-muted">{t('common.loading')}</p>
         ) : (
           <>
             {feed.sections.map((section, idx) => (
@@ -193,7 +196,7 @@ export function HomePage() {
             {/* 最近更新：默认分页列表 + 加载更多 */}
             <section className="mb-11">
               <h2 className="mb-5 mt-2 text-[clamp(20px,1.8vw,26px)] font-bold leading-tight text-white">
-                最近更新
+                {t('home.recentUpdate')}
               </h2>
               <div className={gridClass}>
                 {latest?.pages
@@ -209,12 +212,12 @@ export function HomePage() {
                     disabled={isFetchingNextPage}
                     className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/5 px-8 py-2.5 text-sm text-white transition-colors hover:border-white/50 hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    {isFetchingNextPage ? '加载中...' : '加载更多'}
+                    {isFetchingNextPage ? t('common.loading') : t('common.loadMore')}
                     <CaretDownIcon size={16} weight="bold" aria-hidden="true" />
                   </button>
                 </div>
               ) : (
-                <p className="mt-8 text-center text-sm text-muted">— 已经到底了 —</p>
+                <p className="mt-8 text-center text-sm text-muted">{t('common.end')}</p>
               )}
             </section>
           </>

@@ -21,7 +21,9 @@ import { LanguagePanel } from '@/pages/LanguagePage'
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 60_000,
+      // me/favorites 等进页面就挂上的查询，5 分钟内复用缓存，减少重复请求。
+      // 支付成功后的会员刷新由订阅页/结果页主动 refetch 兜底，不受此值影响。
+      staleTime: 300_000,
       retry: 1,
       refetchOnWindowFocus: false,
     },

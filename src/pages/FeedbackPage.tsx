@@ -9,10 +9,21 @@ import { authEntryPath } from '@/api/token'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { useSubmitFeedback, feedbackErrorText } from '@/hooks/useFeedback'
 import { Empty } from '@/components/common/Empty'
+import { useI18n } from '@/i18n/useI18n'
 import { FEEDBACK_TYPES, type FeedbackType } from '@/types'
 
+/** 反馈类型中文值 → i18n key（提交值保持中文，显示按语言切换） */
+const TYPE_I18N_KEY: Record<FeedbackType, string> = {
+  播放问题: 'feedback.typePlayback',
+  内容错误: 'feedback.typeContent',
+  剧集缺失: 'feedback.typeMissing',
+  功能建议: 'feedback.typeSuggestion',
+  其他: 'feedback.typeOther',
+}
+
 export function FeedbackPanel() {
-  useDocumentMeta('问题反馈')
+  const { t } = useI18n()
+  useDocumentMeta(t('feedback.title'))
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
   const [type, setType] = useState<FeedbackType>(FEEDBACK_TYPES[0])
   const [description, setDescription] = useState('')
@@ -31,7 +42,7 @@ export function FeedbackPanel() {
     e.preventDefault()
     const text = description.trim()
     if (!text) {
-      showToast('请填写问题描述')
+      showToast(t('feedback.descRequired'))
       return
     }
     try {
@@ -42,7 +53,7 @@ export function FeedbackPanel() {
         systemInfo: navigator.userAgent.slice(0, 100),
       })
       setDescription('')
-      showToast('提交成功，感谢你的反馈')
+      showToast(t('feedback.success'))
     } catch (err) {
       showToast(feedbackErrorText(err))
     }
@@ -54,11 +65,11 @@ export function FeedbackPanel() {
   if (!isAuthenticated) {
     return (
       <>
-        <h1 className="mb-5 hidden text-2xl font-bold lg:block">问题反馈</h1>
+        <h1 className="mb-5 hidden text-2xl font-bold lg:block">{t('feedback.title')}</h1>
         <Empty
           icon={<ChatCircleTextIcon size={44} weight="regular" aria-hidden="true" />}
-          text="登录后即可提交反馈"
-          actionText="去登录"
+          text={t('feedback.loginEmpty')}
+          actionText={t('common.goLogin')}
           actionTo={authEntryPath()}
           actionState={{ from: '/dashboard/feedback' }}
         />
@@ -68,31 +79,31 @@ export function FeedbackPanel() {
 
   return (
     <>
-      <h1 className="mb-5 hidden text-2xl font-bold lg:block">问题反馈</h1>
+      <h1 className="mb-5 hidden text-2xl font-bold lg:block">{t('feedback.title')}</h1>
       <form
         onSubmit={handleSubmit}
         className="w-full rounded-2xl border border-line bg-surface p-5 lg:p-7"
       >
-        <p className="text-sm font-medium">反馈类型</p>
+        <p className="text-sm font-medium">{t('feedback.type')}</p>
         <div className="mt-3 flex flex-wrap gap-2">
-          {FEEDBACK_TYPES.map((t) => (
+          {FEEDBACK_TYPES.map((typeVal) => (
             <button
-              key={t}
+              key={typeVal}
               type="button"
-              onClick={() => setType(t)}
+              onClick={() => setType(typeVal)}
               className={`rounded-full border px-4 py-2 text-sm transition-colors ${
-                type === t
+                type === typeVal
                   ? 'border-accent bg-accent/10 text-accent'
                   : 'border-line text-muted hover:bg-white/5'
               }`}
             >
-              {t}
+              {t(TYPE_I18N_KEY[typeVal])}
             </button>
           ))}
         </div>
 
         <label htmlFor="feedback-desc" className="mt-6 block text-sm font-medium">
-          问题描述 <span className="text-accent">*</span>
+          {t('feedback.desc')} <span className="text-accent">*</span>
         </label>
         <textarea
           id="feedback-desc"
@@ -100,13 +111,13 @@ export function FeedbackPanel() {
           onChange={(e) => setDescription(e.target.value)}
           maxLength={300}
           rows={5}
-          placeholder="请描述遇到的问题或建议，最多 300 字"
+          placeholder={t('feedback.descPlaceholder')}
           className={`${inputClass} mt-3 max-w-md resize-none leading-relaxed`}
         />
         <p className="mt-1.5 max-w-md text-right text-xs text-muted">{description.length}/300</p>
 
         <p className="mt-4 text-xs leading-relaxed text-muted">
-          提交后反馈将发送至后台，视频信息与账号由系统自动附带，无需填写。
+          {t('feedback.hint')}
         </p>
 
         <button
@@ -114,7 +125,7 @@ export function FeedbackPanel() {
           disabled={submit.isPending}
           className="mt-6 w-full max-w-md rounded-full bg-accent py-3 text-sm font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
         >
-          {submit.isPending ? '提交中...' : '提交反馈'}
+          {submit.isPending ? t('common.submitting') : t('feedback.submit')}
         </button>
       </form>
 

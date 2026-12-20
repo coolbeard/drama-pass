@@ -2,7 +2,7 @@
 
 追剧网站前端：React 18 + TypeScript + Vite + **Tailwind CSS v4** + React Router + TanStack Query + Zustand + ArtPlayer + hls.js。
 
-样式全部用 Tailwind 原子类（`src/styles/global.css` 仅保留 `@theme` 主题令牌、全局 base 与 `can-hover` 自定义变体）。主题色令牌：bg / surface / surface-2 / ink / muted / accent / line，对应 `bg-bg`、`text-accent`、`border-line` 等。
+样式全部用 Tailwind 原子类（`src/styles/global.css` 仅保留 `@theme` 主题令牌、全局 base、`can-hover` 自定义变体与页面入场动画）。主题色令牌：bg / surface / surface-2 / ink / muted / accent / line，对应 `bg-bg`、`text-accent`、`border-line` 等。
 
 已对接本地后端 **Mini Reel API**（`http://localhost:8787`，OpenAPI 见 `http://localhost:8787/openapi.public.json`），不再使用 mock 数据。
 
@@ -51,6 +51,8 @@ bun run typecheck
 
 **观看历史与续播进度**：后端未提供历史/进度接口，保存在浏览器 `localStorage`（`src/api/progress.ts`）。若后端后续补上接口，只需替换该文件。
 
+**多语言**：基于 `i18next` + `react-i18next`，目前支持简体中文（zh）与 English（en）。语言选择持久化在 `localStorage`，首次按 `navigator.language` 推断（非中文语种先落 en），切换时同步 `<html lang>`；组件用 `useI18n()` 的 `t()`，API/错误码层用 `i18n.t()` 全局调用。字典在 `src/i18n/locales/`，`en.ts` 以 `zh.ts` 的类型为约束（缺 key 会编译报错），加语种只需新增字典 + 在 `SUPPORTED_LANGUAGES`/`detectLanguage` 里登记。**政策与隐私有中英两份文档**（`policies.ts` / `policies.en.ts`），按界面语言切换。**边界**：后端下发的内容数据（楼层标题、剧名、剧情简介、标签、套餐名）不随界面语言翻译，仍为后端原值；若要内容也 multilingual，需后端提供多语言字段。
+
 **收藏**：登录后走后端 `/api/user/favorites`，列表由 React Query 缓存共享（后端没有"是否已收藏"单查接口，统一以列表判定）；切换收藏为乐观更新，失败回滚。未登录点收藏会引导去登录。历史与收藏互相独立。收藏图标全站统一用金色五角星（StarIcon，收藏态 `#ffc53d`），与评分/标签的金色系一致。
 
 **问题反馈**：`/dashboard/feedback` 提交到 `POST /api/feedback`（需登录）。`type` 是自由字符串（非空、≤20 字），后端不校验枚举、只作消息前缀，故分类由前端定义（`FEEDBACK_TYPES`：播放问题/内容错误/剧集缺失/功能建议/其他）；`description` 必填（≤300 字），另带 `videoId`/`episode`/`systemInfo` 可选字段（前端自动填 UA 前 100 字）。视频标题、昵称、IP 由服务端补齐。错误码 `429` 限流、`503` 后台频道未配置，均有专门文案。若以后要按类型筛选统计，需后端把 `type` 改为枚举并单独存字段。
@@ -67,7 +69,7 @@ bun run typecheck
 | `/watch/:dramaId`、`/watch/:dramaId/:episode` | 播放页（独立路由，不套 header，沉浸观看） |
 | `/login`、`/register` | 邮箱登录/注册（独立路由，不带 header；新用户优先注册页） |
 | `/watchlist` | 追剧清单：本地观看进度/续播列表 |
-| `/dashboard` | 个人中心：概览、收藏（后端同步）、历史（本地）、订阅、反馈（后端提交）、设置（改邮箱/密码）、政策与隐私（3 文档 Tab）面板；语言为占位面板 |
+| `/dashboard` | 个人中心：概览、收藏（后端同步）、历史（本地）、订阅、反馈（后端提交）、设置（改邮箱/密码）、政策与隐私（3 文档 Tab）、语言（切换中英）面板 |
 
 非首页/播放页的子页面共用 `SubPageHeader`（无 banner 场景的顶部栏）。
 
@@ -100,14 +102,19 @@ src/
 │   ├── useFeedback.ts    反馈提交 + 错误码文案映射
 │   └── useDocumentMeta.ts   浏览器 title + description（各叶子页面设置，离开还原）
 ├── pages/             首页 / 播放页 / 登录注册 / 追剧清单 / 个人中心 / 订阅 / 反馈 / 设置 / 政策隐私 / 支付结果页
+├── i18n/
+│   ├── index.ts       i18next 初始化 + 语言检测/持久化 + html lang 同步
+│   ├── useI18n.ts     组件侧 t() / language / setLanguage 入口
+│   └── locales/       zh.ts（基准字典）/ en.ts（类型约束与 zh 一致）
 ├── content/
-│   └── policies.ts    政策与隐私文档内容（模板，需法务审核后上线）
+│   ├── policies.ts      政策与隐私中文文档（模板，需法务审核后上线）
+│   └── policies.en.ts   政策与隐私英文文档（与 zh 同结构）
 ├── store/
 │   ├── auth.ts        Zustand 登录态（用户快照）
 │   └── player.ts      播放器偏好
 ├── types/             对齐 OpenAPI 的类型定义
 ├── config.ts          基础地址、进度节流间隔
-└── App.tsx            路由 + QueryClient + 页面级 lazy 拆包
+└── App.tsx            路由 + QueryClient（页面静态引入）
 ```
 
 ## 关键行为
@@ -120,7 +127,7 @@ src/
 - **续播**：`HlsPlayer` 判断进度属于当前集时 seek 到上次位置；播放中每 5 秒回调进度存本地，退出补报。
 - **banner 跳转**：`linkUrl` 为 `/video/xx` 转站内播放页，`http(s)` 开新窗口。
 - **header**：固定定位；顶部时透明渐变浮在 banner 上，下滑 >20px 淡入实体背景（渐变层与实体层双层 + opacity 过渡）。PC 高 72px，main 用 `pt-16 lg:pt-[72px]` 占位，banner 用对应负 margin 铺到顶端。
-- **代码分割**：播放页、追剧清单、登录页、个人中心各面板均 lazy 按需加载，播放器体积不拖慢首屏。
+- **页面入场动画**：路由切换时新挂载的页面容器走 `.page-in`（180ms 淡入，`src/styles/global.css`），只作用于页面内容，静态框架（header / 侧栏）不参与，不会出现整页变暗或抖动。**刻意不用 View Transitions**——没有整页快照，避免切页时画面闪一下。为此页面全部静态引入、不做 lazy 拆包（组件立即挂载，避免 Suspense 的"加载中..."闪烁）；播放器体积靠独立 chunk 隔离，不拖慢首屏。用户系统开启"减少动态效果"时动画压到 0.01ms 近乎瞬时。
 
 ## 后端能力接入情况
 

@@ -7,6 +7,7 @@ import { authApi } from '@/api/auth'
 import { membershipApi } from '@/api/membership'
 import { ApiRequestError } from '@/api/client'
 import { useAuthStore } from '@/store/auth'
+import i18n from '@/i18n'
 import type { MeUser } from '@/types'
 
 export const membershipKeys = {
@@ -39,21 +40,22 @@ export function useIsMember() {
   return typeof expiresAt === 'number' && expiresAt > Date.now()
 }
 
-/** 下单错误码 → 用户可读文案 */
-const ORDER_ERROR_TEXT: Record<string, string> = {
-  PLAN_NOT_FOUND: '套餐不存在或已下架，请刷新后重试',
-  PLAN_NOT_PAYABLE: '该套餐不支持在线支付，请选择其他套餐',
-  RATE_LIMITED: '操作太频繁，请 1 分钟后再试',
-  PAYMENT_NOT_CONFIGURED: '支付渠道暂未配置，请联系客服',
-  PAYMENT_PROVIDER_ERROR: '支付渠道开单失败，请稍后重试',
-  UNAUTHORIZED: '登录已失效，请重新登录',
+/** 下单错误码 → i18n key */
+const ORDER_ERROR_KEY: Record<string, string> = {
+  PLAN_NOT_FOUND: 'errors.PLAN_NOT_FOUND',
+  PLAN_NOT_PAYABLE: 'errors.PLAN_NOT_PAYABLE',
+  RATE_LIMITED: 'errors.RATE_LIMITED_FAST',
+  PAYMENT_NOT_CONFIGURED: 'errors.PAYMENT_NOT_CONFIGURED',
+  PAYMENT_PROVIDER_ERROR: 'errors.PAYMENT_PROVIDER_ERROR',
+  UNAUTHORIZED: 'errors.UNAUTHORIZED',
 }
 
 export function orderErrorText(err: unknown): string {
   if (err instanceof ApiRequestError) {
-    return ORDER_ERROR_TEXT[err.code] ?? err.message
+    const key = ORDER_ERROR_KEY[err.code]
+    return key ? i18n.t(key) : err.message
   }
-  return '下单失败，请稍后重试'
+  return i18n.t('errors.ORDER_FAIL')
 }
 
 /** 创建订单：下单不改变会员态，无需刷 me；returnUrl 由调用方按当前站点地址传入 */

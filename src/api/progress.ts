@@ -3,6 +3,7 @@
  * 后端 OpenAPI 未提供历史/进度接口，故续播进度保存在 localStorage。
  * 若后续后端补上接口，只需把这里换成 httpClient 调用即可。
  */
+import i18n from '@/i18n'
 import type { WatchProgress } from '@/types'
 
 const KEY = 'dramapass:progress'
@@ -35,7 +36,7 @@ export const progressStore = {
     const prev = all[videoId]
     all[videoId] = {
       videoId,
-      title: snapshot.title || prev?.title || `短剧 ${videoId}`,
+      title: snapshot.title || prev?.title || `${i18n.t('common.drama')} ${videoId}`,
       cover: snapshot.cover || prev?.cover || '',
       ...progress,
       updatedAt: new Date().toISOString(),

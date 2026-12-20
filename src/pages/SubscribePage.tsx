@@ -9,6 +9,7 @@ import { useNavigate } from 'react-router-dom'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { CrownIcon } from '@phosphor-icons/react'
 import { useAuthStore } from '@/store/auth'
+import { useI18n, type Language } from '@/i18n/useI18n'
 import { authEntryPath } from '@/api/token'
 import { orderRefStore } from '@/api/membership'
 import {
@@ -28,17 +29,6 @@ const CURRENCY_SYMBOL: Record<string, string> = {
 }
 const priceOf = (plan: MembershipPlan) =>
   `${CURRENCY_SYMBOL[plan.currency] ?? plan.currency + ' '}${plan.displayPrice}`
-
-/** 周期文案，完全由后端 days 派生 */
-function periodOf(days: number) {
-  if (days === 7) return '/周'
-  if (days === 30) return '/月'
-  if (days === 365) return '/年'
-  if (days % 365 === 0) return `/${days / 365}年`
-  if (days % 30 === 0) return `/${days / 30}月`
-  if (days % 7 === 0) return `/${days / 7}周`
-  return `/${days}天`
-}
 
 /** 付款按钮：手机放底部固定栏、PC 跟在套餐下方 */
 function PayButton({
@@ -62,7 +52,19 @@ function PayButton({
 }
 
 export function SubscribePanel() {
-  useDocumentMeta('订阅会员')
+  const { t, language } = useI18n()
+  const dateLocale = language === 'zh' ? 'zh-CN' : 'en-US'
+  useDocumentMeta(t('subscribe.title'))
+  // 周期文案，完全由后端 days 派生（用 t 支持中英双语）
+  const periodOf = (days: number) => {
+    if (days === 7) return t('subscribe.periodWeek')
+    if (days === 30) return t('subscribe.periodMonth')
+    if (days === 365) return t('subscribe.periodYear')
+    if (days % 365 === 0) return `/${days / 365}${t('subscribe.periodYear').replace('/', '')}`
+    if (days % 30 === 0) return `/${days / 30}${t('subscribe.periodMonth').replace('/', '')}`
+    if (days % 7 === 0) return `/${days / 7}${t('subscribe.periodWeek').replace('/', '')}`
+    return t('subscribe.periodDays', { n: days })
+  }
   const [selected, setSelected] = useState(0)
   const [toast, setToast] = useState<string | null>(null)
   const toastTimer = useRef<number | undefined>(undefined)
@@ -95,12 +97,12 @@ export function SubscribePanel() {
   const isMember = typeof expiresAt === 'number' && expiresAt > Date.now()
 
   const payLabel = !isAuthenticated
-    ? '登录后立即订阅'
+    ? t('subscribe.payLogin')
     : createOrder.isPending
-      ? '提交中...'
+      ? t('subscribe.payPending')
       : isMember && plan
-        ? `${priceOf(plan)} 延长 ${plan.days} 天`
-        : `${plan ? priceOf(plan) : ''} 立即订阅`
+        ? t('subscribe.payExtend', { price: priceOf(plan), days: plan.days })
+        : t('subscribe.payBuy', { price: plan ? priceOf(plan) : '', days: 0 })
 
   const handlePay = async () => {
     if (!isAuthenticated) {
@@ -113,12 +115,14 @@ export function SubscribePanel() {
     // 普通新标签页（不指定尺寸）：PC/手机统一，主站订阅页始终保留，支付标签页回跳失败关掉即可
     const win = window.open('', '_blank')
     if (!win) {
-      showToast('请允许浏览器弹出新窗口后重试')
+      showToast(t('subscribe.popupBlocked'))
       return
     }
     // 先写个过渡提示，避免下单期间新标签页一片空白；失败时直接关闭
+    const opening = t('subscribe.openingPage')
+    const creating = t('subscribe.creatingOrder')
     win.document.write(
-      '<title>正在打开支付页...</title><body style="margin:0;display:flex;align-items:center;justify-content:center;height:100vh;font-family:sans-serif;color:#666">正在创建订单...</body>',
+      `<title>${opening}</title><body style="margin:0;display:flex;align-items:center;justify-content:center;height:100vh;font-family:sans-serif;color:#666">${creating}</body>`,
     )
     try {
       // returnUrl 指向前端结果页：渠道付完同步跳回该页展示结果。
@@ -146,30 +150,30 @@ export function SubscribePanel() {
       <div className="relative w-full max-w-6xl">
         {/* 顶部标题区：与其他页面一致左对齐 */}
         <div className="lg:mb-8">
-          <h2 className="mb-5 hidden text-3xl font-bold lg:block">会员订阅</h2>
+          <h2 className="mb-5 hidden text-3xl font-bold lg:block">{t('subscribe.title')}</h2>
           <p className="mt-4 text-xl font-bold tracking-wide text-white lg:mt-0 lg:text-2xl">
-            订阅会员，全站短剧畅看
+            {t('subscribe.subtitle')}
           </p>
           {isAuthenticated && (
             <p className="mt-2 text-sm text-muted">
               {isMember && expiresAt
-                ? `当前为会员，有效期至 ${new Date(expiresAt).toLocaleDateString('zh-CN')}`
-                : '当前尚未订阅会员'}
+                ? t('subscribe.memberUntil', { date: new Date(expiresAt).toLocaleDateString(dateLocale) })
+                : t('subscribe.notMember')}
             </p>
           )}
         </div>
 
         {/* 套餐列表：手机竖排、PC 三列横排铺满 */}
         {isLoading ? (
-          <p className="py-16 text-center text-muted">套餐加载中...</p>
+          <p className="py-16 text-center text-muted">{t('subscribe.loading')}</p>
         ) : isError || plans.length === 0 ? (
           <div className="py-16 text-center">
-            <p className="text-muted">套餐暂时无法加载</p>
+            <p className="text-muted">{t('subscribe.loadError')}</p>
             <button
               onClick={() => void refetchPlans()}
               className="mt-3 rounded-full border border-line px-5 py-2 text-sm text-ink transition-colors hover:bg-white/5"
             >
-              重试
+              {t('common.retry')}
             </button>
           </div>
         ) : (
@@ -197,7 +201,7 @@ export function SubscribePanel() {
                   {/* 最长天数派生角标 */}
                   {p.days === maxDays && maxDays > 0 && (
                     <span className="absolute right-0 top-0 rounded-bl-lg bg-[#ff2d6f] px-2 py-0.5 text-xs font-bold text-white">
-                      最划算
+                      {t('subscribe.bestValue')}
                     </span>
                   )}
                   <div className="relative flex flex-1 flex-col">
@@ -209,7 +213,7 @@ export function SubscribePanel() {
                       <span className="text-xs text-muted">{periodOf(p.days)}</span>
                     </div>
                     <div className="mt-auto pt-2 text-xs text-muted">
-                      {p.days} 天有效期 · 到期后可再次开通
+                      {t('subscribe.validFor', { days: p.days })}
                     </div>
                   </div>
                 </button>
@@ -222,9 +226,9 @@ export function SubscribePanel() {
         <div className="mt-6 hidden flex-col items-start gap-3 lg:flex">
           <div className="min-w-0 text-sm">
             <p className="font-semibold text-white">
-              当前套餐：{plan ? `${plan.name} · ${priceOf(plan)}` : '—'}
+              {t('subscribe.currentPlan', { plan: plan ? `${plan.name} · ${priceOf(plan)}` : '—' })}
             </p>
-            <p className="mt-1 text-xs text-muted">点击后在新标签页完成支付，请勿重复提交</p>
+            <p className="mt-1 text-xs text-muted">{t('subscribe.payHint')}</p>
           </div>
           <PayButton
             label={payLabel}
@@ -235,7 +239,7 @@ export function SubscribePanel() {
 
         {/* 订阅说明 */}
         <p className="mt-6 text-xs leading-relaxed text-muted lg:text-sm">
-          点击后在新标签页完成支付，完成后自动跳回结果页，切回本页会员状态自动更新；若未生效请稍等或刷新。订单 30 分钟未支付将自动关闭。
+          {t('subscribe.note')}
         </p>
       </div>
 
@@ -243,7 +247,7 @@ export function SubscribePanel() {
       <div className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-[#141416]/95 px-5 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:hidden">
         <div className="mx-auto max-w-130">
           <p className="mb-2 text-xs text-muted">
-            当前套餐：{plan ? `${plan.name} · ${priceOf(plan)}` : '—'}
+            {t('subscribe.currentPlan', { plan: plan ? `${plan.name} · ${priceOf(plan)}` : '—' })}
           </p>
           <PayButton
             label={payLabel}
