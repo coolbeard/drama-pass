@@ -3,7 +3,6 @@ import { createBrowserRouter, RouterProvider } from 'react-router-dom'
 import { AppLayout } from '@/components/layout/AppLayout'
 import { HomePage } from '@/pages/HomePage'
 import { WatchPage } from '@/pages/WatchPage'
-import { WatchlistPage } from '@/pages/WatchlistPage'
 import { AuthPage } from '@/pages/AuthPage'
 import { PayResultPage } from '@/pages/PayResultPage'
 import {
@@ -46,7 +45,6 @@ const router = createBrowserRouter([
     element: <AppLayout />,
     children: [
       { index: true, element: <HomePage /> },
-      { path: 'watchlist', element: <WatchlistPage /> },
       {
         path: 'dashboard',
         element: <DashboardPage />,

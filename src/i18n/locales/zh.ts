@@ -39,7 +39,6 @@ export const zh = {
   header: {
     home: '首页',
     history: '观看历史',
-    watchlist: '我的追剧',
     searchPlaceholder: '搜索短剧...',
     profile: '个人中心',
   },
@@ -155,10 +154,6 @@ export const zh = {
     historyEmpty: '还没有观看记录，去看一部吧',
     totalEpisodes: '共 {{n}} 集',
     progress: '第 {{n}} 集 · 已看 {{pct}}%',
-  },
-  watchlist: {
-    total: '共 {{n}} 部 · 按最近观看排序',
-    continue: '继续观看',
   },
   settings: {
     title: '设置',

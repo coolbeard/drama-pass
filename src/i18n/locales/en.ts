@@ -41,7 +41,6 @@ export const en: Resources = {
   header: {
     home: 'Home',
     history: 'History',
-    watchlist: 'My Watchlist',
     searchPlaceholder: 'Search dramas...',
     profile: 'Profile',
   },
@@ -157,10 +156,6 @@ export const en: Resources = {
     historyEmpty: 'No watch history yet. Go find something to watch!',
     totalEpisodes: '{{n}} episodes',
     progress: 'Episode {{n}} · {{pct}}% watched',
-  },
-  watchlist: {
-    total: '{{n}} dramas · sorted by most recent',
-    continue: 'Continue watching',
   },
   settings: {
     title: 'Settings',
