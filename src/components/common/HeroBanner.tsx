@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { CaretLeftIcon, CaretRightIcon, PlayIcon } from '@phosphor-icons/react'
 import { useI18n } from '@/i18n/useI18n'
+import { FadeInImage } from '@/components/common/FadeInImage'
 import type { AdItem } from '@/types'
 
 interface HeroBannerProps {
@@ -88,14 +89,22 @@ export function HeroBanner({ items, autoPlay = 5000 }: HeroBannerProps) {
               }`}
               onClick={open}
             >
-              <img className="block h-full w-full object-cover" src={ad.mediaUrl ?? undefined} alt={ad.title ?? t('home.ad')} />
+              <FadeInImage
+                className="block h-full w-full object-cover"
+                src={ad.mediaUrl ?? undefined}
+                alt={ad.title ?? t('home.ad')}
+                loading={i === 0 ? 'eager' : 'lazy'}
+              />
               <div className="absolute inset-0 z-2">
-                {/* 整体暗角：中心亮、四周暗（仿参考站主视觉） */}
-                <span className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_28%,rgba(0,0,0,0.68)_100%)]" />
-                {/* 左下文字区额外压暗，保证标题与按钮可读 */}
-                <span className="absolute inset-0 bg-[linear-gradient(to_top_right,rgba(0,0,0,0.62)_0%,transparent_48%)]" />
-                {/* 底部渐隐融入页面背景 */}
-                <span className="absolute inset-0 bg-linear-to-b from-transparent to-bg" />
+                {/* 整体暗角：中心亮、四周暗（仿参考站主视觉）。
+                    手机端 4:3 比 PC 的 3:1 高得多，同一套暗角会把主体压得过暗，故 max-md 减轻：亮区 28%→45%、边缘 0.68→0.38 */}
+                <span className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_28%,rgba(0,0,0,0.68)_100%)] max-md:bg-[radial-gradient(ellipse_at_center,transparent_45%,rgba(0,0,0,0.38)_100%)]" />
+                {/* 左下文字区额外压暗，保证标题与按钮可读（手机端略减，仍足够压住标题） */}
+                <span className="absolute inset-0 bg-[linear-gradient(to_top_right,rgba(0,0,0,0.62)_0%,transparent_48%)] max-md:bg-[linear-gradient(to_top_right,rgba(0,0,0,0.5)_0%,transparent_42%)]" />
+                {/* 底部渐隐融入页面背景：用从底部中心向上扩散的椭圆径向渐变，
+                    边界是弧形而非笔直横线，柔和自然且遮挡更充分。
+                    手机 4:3 比 PC 3:1 高，椭圆收窄（120%/60%）以免吃掉过多主体 */}
+                <span className="absolute inset-0 bg-[radial-gradient(ellipse_130%_78%_at_50%_125%,var(--color-bg)_0%,rgba(15,17,21,0.85)_30%,rgba(15,17,21,0.4)_58%,transparent_100%)] max-md:bg-[radial-gradient(ellipse_120%_60%_at_50%_118%,var(--color-bg)_0%,rgba(15,17,21,0.88)_32%,rgba(15,17,21,0.42)_55%,transparent_100%)]" />
                 <div className="absolute bottom-[8%] left-2 z-3 max-w-[42%] max-md:max-w-[62%] sm:left-4">
                   {ad.title && (
                     <h2 className="mb-5 line-clamp-2 break-all text-[clamp(20px,2.1vw,34px)] font-bold capitalize leading-tight tracking-wide text-white max-md:mb-2.5 max-md:text-lg">

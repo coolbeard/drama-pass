@@ -51,7 +51,7 @@ export function AppLayout() {
             scrolled ? 'opacity-100' : 'opacity-0'
           }`}
         />
-        <div className="relative flex h-full items-center justify-between gap-3 px-4 sm:gap-10 sm:px-6 md:px-8 lg:px-10 xl:px-12 2xl:px-16">
+        <div className="relative flex h-full items-center justify-between gap-3 px-2 sm:gap-10 sm:px-6 md:px-8 lg:px-10 xl:px-12 2xl:px-16">
           {/* 左侧组 shrink-0：logo 不被右侧搜索框的 flex-1 挤压（窄屏曾重叠） */}
           <div className="flex shrink-0 items-center gap-10">
             <Link to="/" className="shrink-0 text-xl font-bold tracking-wide sm:text-2xl">

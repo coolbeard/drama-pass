@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { PlayIcon } from '@phosphor-icons/react'
 import { useI18n } from '@/i18n/useI18n'
+import { FadeInImage } from '@/components/common/FadeInImage'
 
 /** 首页传完整 VideoItem；收藏/历史传本地快照，故这些字段可选 */
 export interface DramaCardData {
@@ -58,11 +59,10 @@ export function DramaCard({ video, subtitle }: DramaCardProps) {
             </p>
           </div>
         ) : (
-          <img
+          <FadeInImage
             className="block h-full w-full object-cover"
             src={video.cover}
             alt={video.title}
-            loading="lazy"
             onError={() => setCoverBroken(true)}
           />
         )}
