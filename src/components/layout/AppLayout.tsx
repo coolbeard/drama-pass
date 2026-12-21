@@ -51,7 +51,7 @@ export function AppLayout() {
             scrolled ? 'opacity-100' : 'opacity-0'
           }`}
         />
-        <div className="relative flex h-full items-center justify-between gap-3 px-5 sm:gap-10 sm:px-25">
+        <div className="relative flex h-full items-center justify-between gap-3 px-4 sm:gap-10 sm:px-6 md:px-8 lg:px-10 xl:px-12 2xl:px-16">
           {/* 左侧组 shrink-0：logo 不被右侧搜索框的 flex-1 挤压（窄屏曾重叠） */}
           <div className="flex shrink-0 items-center gap-10">
             <Link to="/" className="shrink-0 text-xl font-bold tracking-wide sm:text-2xl">
@@ -69,7 +69,7 @@ export function AppLayout() {
           {/* 右侧组 flex-1 + justify-end：吃掉 logo 之外的剩余空间，搜索框在其中自适应，不再侵占 logo */}
           <div className="flex min-w-0 flex-1 items-center justify-end gap-3 sm:gap-6">
             <form
-              className="flex h-10 w-[min(320px,30vw)] min-w-0 shrink items-center rounded-full border border-white/40 bg-white/10 py-0 pl-4 pr-1.5 transition-colors hover:border-white/60 hover:bg-white/15 focus-within:border-white/70 focus-within:bg-white/20 max-md:w-[40vw] max-sm:w-auto max-sm:flex-1 max-sm:pl-3"
+              className="flex h-10 w-80 max-w-[30vw] min-w-0 shrink items-center rounded-full border border-white/40 bg-white/10 py-0 pl-4 pr-1.5 transition-colors hover:border-white/60 hover:bg-white/15 focus-within:border-white/70 focus-within:bg-white/20 max-md:w-[40vw] max-md:max-w-none max-sm:w-auto max-sm:flex-1 max-sm:pl-3"
               onSubmit={onSearch}
               role="search"
             >

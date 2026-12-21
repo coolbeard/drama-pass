@@ -16,7 +16,7 @@ export function SubPageHeader({ title, fallbackTo = '/dashboard' }: { title: str
   }
 
   return (
-    <header className="sticky top-0 z-40 -mx-5 -mt-6 mb-4 border-b border-line bg-bg/95 backdrop-blur sm:-mx-25 lg:hidden">
+    <header className="sticky top-0 z-40 -mx-4 -mt-6 mb-4 border-b border-line bg-bg/95 backdrop-blur sm:-mx-6 md:-mx-8 lg:-mx-10 lg:hidden xl:-mx-12 2xl:-mx-16">
       <div className="relative flex min-h-14 items-center pt-[env(safe-area-inset-top)]">
         <button
           onClick={back}

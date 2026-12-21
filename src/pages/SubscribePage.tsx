@@ -244,7 +244,7 @@ export function SubscribePanel() {
       </div>
 
       {/* 手机底部固定付款栏（PC 已改为内容流内） */}
-      <div className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-[#141416]/95 px-5 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-[#141416]/95 px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:px-6 md:px-8 lg:hidden">
         <div className="mx-auto max-w-130">
           <p className="mb-2 text-xs text-muted">
             {t('subscribe.currentPlan', { plan: plan ? `${plan.name} · ${priceOf(plan)}` : '—' })}

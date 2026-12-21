@@ -33,22 +33,24 @@
     touch-action: pan-x pan-y;
   }
 
-  /* 全局细滚动条：透明轨道 + 半透明圆角滑块，hover 提亮（Chrome/Edge/Safari） */
+  /* 全局细滚动条：轨道与容器全透明，滑块更淡（Chrome/Edge/Safari）。
+     滑块用 rgba 让底下的内容透出来，hover 时提亮但仍保持通透。 */
   ::-webkit-scrollbar {
     width: 6px;
     height: 6px;
+    background: transparent;
   }
   ::-webkit-scrollbar-track {
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.12);
     border: 1px solid transparent;
     background-clip: content-box;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: rgba(255, 255, 255, 0.36);
+    background: rgba(255, 255, 255, 0.28);
     background-clip: content-box;
   }
   ::-webkit-scrollbar-corner {
@@ -60,7 +62,7 @@
 @supports not selector(::-webkit-scrollbar) {
   html {
     scrollbar-width: thin;
-    scrollbar-color: rgba(255, 255, 255, 0.24) transparent;
+    scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
   }
 }
 

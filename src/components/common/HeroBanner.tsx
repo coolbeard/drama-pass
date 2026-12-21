@@ -98,7 +98,7 @@ export function HeroBanner({ items, autoPlay = 5000 }: HeroBannerProps) {
                 <span className="absolute inset-0 bg-linear-to-b from-transparent to-bg" />
                 <div className="absolute bottom-[8%] left-5 z-3 max-w-[42%] max-md:max-w-[62%] sm:left-25">
                   {ad.title && (
-                    <h2 className="mb-5 line-clamp-2 break-all text-[clamp(20px,2.1vw,34px)] font-bold capitalize leading-tight tracking-[0.6px] text-white max-md:mb-2.5 max-md:text-lg">
+                    <h2 className="mb-5 line-clamp-2 break-all text-[clamp(20px,2.1vw,34px)] font-bold capitalize leading-tight tracking-wide text-white max-md:mb-2.5 max-md:text-lg">
                       {ad.title}
                     </h2>
                   )}

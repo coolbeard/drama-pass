@@ -247,7 +247,7 @@ export function DashboardPage() {
   useEffect(() => () => window.clearTimeout(hintTimer.current), [])
 
   return (
-    <div className="mx-auto flex min-h-[calc(100dvh-76px)] max-w-480 flex-col gap-6 px-5 py-6 max-lg:min-h-dvh sm:px-25 lg:flex-row lg:gap-8 lg:py-10">
+    <div className="mx-auto flex min-h-[calc(100dvh-76px)] max-w-480 flex-col gap-6 px-4 py-6 max-lg:min-h-dvh sm:px-6 md:px-8 lg:flex-row lg:gap-8 lg:px-10 lg:py-10 xl:px-12 2xl:px-16">
       {/* PC 侧栏：手机隐藏 */}
       <aside className="hidden shrink-0 lg:block lg:w-72">
         <UserCard showHint={showHint} />
