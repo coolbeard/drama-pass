@@ -96,7 +96,7 @@ export function HeroBanner({ items, autoPlay = 5000 }: HeroBannerProps) {
                 <span className="absolute inset-0 bg-[linear-gradient(to_top_right,rgba(0,0,0,0.62)_0%,transparent_48%)]" />
                 {/* 底部渐隐融入页面背景 */}
                 <span className="absolute inset-0 bg-linear-to-b from-transparent to-bg" />
-                <div className="absolute bottom-[8%] left-4 z-3 max-w-[42%] max-md:max-w-[62%]">
+                <div className="absolute bottom-[8%] left-2 z-3 max-w-[42%] max-md:max-w-[62%] sm:left-4">
                   {ad.title && (
                     <h2 className="mb-5 line-clamp-2 break-all text-[clamp(20px,2.1vw,34px)] font-bold capitalize leading-tight tracking-wide text-white max-md:mb-2.5 max-md:text-lg">
                       {ad.title}
@@ -121,7 +121,7 @@ export function HeroBanner({ items, autoPlay = 5000 }: HeroBannerProps) {
             <button className="absolute right-4 top-1/2 z-10 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white opacity-0 backdrop-blur-md transition-all duration-200 group-hover/banner:opacity-100 hover:bg-white/20 md:can-hover:flex" onClick={() => go(1)} aria-label={t('common.nextEpisode')}>
               <CaretRightIcon size={28} weight="bold" aria-hidden="true" />
             </button>
-            <div className="absolute bottom-[8%] right-4 z-10 flex gap-2 max-md:bottom-[5%]">
+            <div className="absolute bottom-[8%] right-2 z-10 flex gap-2 max-md:bottom-[5%] sm:right-4">
               {items.map((ad, i) => (
                 <button
                   key={ad.id}

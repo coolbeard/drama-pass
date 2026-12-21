@@ -60,7 +60,7 @@ function FloorRow({ title, items }: { title: string; items: VideoItem[] }) {
         {title}
       </h2>
       {/* 行全宽出血：左右拉到屏幕边（标题仍缩进），主流站的楼层都是通栏的 */}
-      <div className="group/floor relative -mx-4">
+      <div className="group/floor relative -mx-2 sm:-mx-4">
         {/* pt-10/pb-16 留 hover 放大与阴影的溢出空间（卡片 origin-top 向下生长 + 50px blur 阴影，
             overflow 容器会裁剪，空间不足会切出硬边），负 margin 抵消，楼层间距不变。
             手机：overflow-x-auto + snap，原生拖动且松手吸附整卡；
@@ -68,14 +68,14 @@ function FloorRow({ title, items }: { title: string; items: VideoItem[] }) {
             通栏行不再吞掉垂直滚轮（原生丝滑滚动），横向移动只靠翻页按钮（scrollLeft 对 hidden 仍可编程） */}
         <div
           ref={scrollRef}
-          className="scrollbar-hide overscroll-x-contain -mb-16 -mt-10 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-16 pl-4 pt-10 scroll-smooth scroll-pl-4 can-hover:snap-none can-hover:overflow-x-hidden"
+          className="scrollbar-hide overscroll-x-contain -mb-16 -mt-10 flex snap-x snap-mandatory gap-2 overflow-x-auto pb-16 pl-2 pt-10 scroll-smooth scroll-pl-2 sm:gap-4 sm:pl-4 sm:scroll-pl-4 can-hover:snap-none can-hover:overflow-x-hidden"
         >
           {items.map((video) => (
             <div
               key={video.id}
-              /* 卡宽按可视宽度自适应：每屏 = N 张整卡 + 半张预告，间距 gap-4(1rem) 计入公式，
-                  露出比例永远自然（任何视口不会出现窄缝）；楼层与网格卡片节奏不同，各自适配间隙 */
-              className="w-[calc((100%-2.5rem)/2.5)] shrink-0 snap-start sm:w-[calc((100%-3.5rem)/3.5)] md:w-[calc((100%-4.5rem)/4.5)] lg:w-[calc((100%-5.5rem)/5.5)] xl:w-[calc((100%-6.5rem)/6.5)] 2xl:w-[calc((100%-7.5rem)/7.5)]"
+              /* 卡宽按可视宽度自适应：每屏 = N 张整卡 + 半张预告，间距计入公式（手机 gap-2=0.5rem、
+                  sm+ gap-4=1rem），露出比例永远自然（任何视口不会出现窄缝）；楼层与网格节奏各自适配间隙 */
+              className="w-[calc((100%-1.25rem)/2.5)] shrink-0 snap-start sm:w-[calc((100%-3.5rem)/3.5)] md:w-[calc((100%-4.5rem)/4.5)] lg:w-[calc((100%-5.5rem)/5.5)] xl:w-[calc((100%-6.5rem)/6.5)] 2xl:w-[calc((100%-7.5rem)/7.5)]"
             >
               <DramaCard video={video} />
             </div>
@@ -88,10 +88,10 @@ function FloorRow({ title, items }: { title: string; items: VideoItem[] }) {
             避免阴影顶到楼层标题；宽度与下方点击拦截层同源（半张预告卡宽的 calc 公式）；
             按钮在 z-20 拦截层内，不受渐隐影响。手机端不渲染 */}
         {canLeft && (
-          <div className="pointer-events-none absolute bottom-16 left-0 top-10 z-10 hidden w-[calc((100%-2.5rem)/5)] bg-linear-to-r from-bg to-transparent sm:w-[calc((100%-3.5rem)/7)] md:w-[calc((100%-4.5rem)/9)] lg:w-[calc((100%-5.5rem)/11)] xl:w-[calc((100%-6.5rem)/13)] 2xl:w-[calc((100%-7.5rem)/15)] md:can-hover:block" />
+          <div className="pointer-events-none absolute bottom-16 left-0 top-10 z-10 hidden w-[calc((100%-1.25rem)/5)] bg-linear-to-r from-bg to-transparent sm:w-[calc((100%-3.5rem)/7)] md:w-[calc((100%-4.5rem)/9)] lg:w-[calc((100%-5.5rem)/11)] xl:w-[calc((100%-6.5rem)/13)] 2xl:w-[calc((100%-7.5rem)/15)] md:can-hover:block" />
         )}
         {canRight && (
-          <div className="pointer-events-none absolute bottom-16 right-0 top-10 z-10 hidden w-[calc((100%-2.5rem)/5)] bg-linear-to-l from-bg to-transparent sm:w-[calc((100%-3.5rem)/7)] md:w-[calc((100%-4.5rem)/9)] lg:w-[calc((100%-5.5rem)/11)] xl:w-[calc((100%-6.5rem)/13)] 2xl:w-[calc((100%-7.5rem)/15)] md:can-hover:block" />
+          <div className="pointer-events-none absolute bottom-16 right-0 top-10 z-10 hidden w-[calc((100%-1.25rem)/5)] bg-linear-to-l from-bg to-transparent sm:w-[calc((100%-3.5rem)/7)] md:w-[calc((100%-4.5rem)/9)] lg:w-[calc((100%-5.5rem)/11)] xl:w-[calc((100%-6.5rem)/13)] 2xl:w-[calc((100%-7.5rem)/15)] md:can-hover:block" />
         )}
 
         {/* 出血区点击拦截层：高度与父容器一致（不写死），覆盖左右露出的预告卡（宽度公式与卡片同源）。
@@ -100,7 +100,7 @@ function FloorRow({ title, items }: { title: string; items: VideoItem[] }) {
             按钮随鼠标移到这一行浮现、移走消失；手机/窄窗口不渲染 */}
         {canLeft && (
           <div
-            className="absolute bottom-16 left-0 top-10 z-20 hidden w-[calc((100%-2.5rem)/5)] sm:w-[calc((100%-3.5rem)/7)] md:w-[calc((100%-4.5rem)/9)] lg:w-[calc((100%-5.5rem)/11)] xl:w-[calc((100%-6.5rem)/13)] 2xl:w-[calc((100%-7.5rem)/15)] md:can-hover:block"
+            className="absolute bottom-16 left-0 top-10 z-20 hidden w-[calc((100%-1.25rem)/5)] sm:w-[calc((100%-3.5rem)/7)] md:w-[calc((100%-4.5rem)/9)] lg:w-[calc((100%-5.5rem)/11)] xl:w-[calc((100%-6.5rem)/13)] 2xl:w-[calc((100%-7.5rem)/15)] md:can-hover:block"
             onClickCapture={(e) => {
               if (!(e.target as HTMLElement).closest('button')) e.stopPropagation()
             }}
@@ -116,7 +116,7 @@ function FloorRow({ title, items }: { title: string; items: VideoItem[] }) {
         )}
         {canRight && (
           <div
-            className="absolute bottom-16 right-0 top-10 z-20 hidden w-[calc((100%-2.5rem)/5)] sm:w-[calc((100%-3.5rem)/7)] md:w-[calc((100%-4.5rem)/9)] lg:w-[calc((100%-5.5rem)/11)] xl:w-[calc((100%-6.5rem)/13)] 2xl:w-[calc((100%-7.5rem)/15)] md:can-hover:block"
+            className="absolute bottom-16 right-0 top-10 z-20 hidden w-[calc((100%-1.25rem)/5)] sm:w-[calc((100%-3.5rem)/7)] md:w-[calc((100%-4.5rem)/9)] lg:w-[calc((100%-5.5rem)/11)] xl:w-[calc((100%-6.5rem)/13)] 2xl:w-[calc((100%-7.5rem)/15)] md:can-hover:block"
             onClickCapture={(e) => {
               if (!(e.target as HTMLElement).closest('button')) e.stopPropagation()
             }}
@@ -193,7 +193,7 @@ export function HomePage() {
           <HeroBanner items={feed.banners} />
         ))}
 
-      <div className="mx-auto max-w-480 px-4 pt-3">
+      <div className="mx-auto max-w-480 px-2 pt-3 sm:px-4">
         {searchingNow ? (
           <>
             <h2 className="mb-5 mt-2 text-[clamp(20px,1.8vw,26px)] font-bold leading-tight text-white">
