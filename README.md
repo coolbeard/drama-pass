@@ -41,7 +41,7 @@ bun run typecheck
 
 **统计请求头**：所有经 `httpClient` 发出的请求自动带 5 个头，后端据此记录访问/播放，前端不调上报接口：`X-Device-Id`（localStorage 持久化的 UUID）、`X-Platform`（`web_mobile`/`web_pc`，按 `pointer: coarse` 判断）、`X-Locale`（`navigator.language`）、`X-Network`（`connection.type` 接入类型，与 App 口径一致；取不到或 `unknown` 不传，不用 `effectiveType` 兜底）、`X-App-Version`（`package.json` 版本，构建期注入）。实现见 `src/api/tracking.ts`，细节见 `docs/统计接入.md`。`/api/events` 广告上报是 App 在用，Web 端未接。
 
-**Umami 网站统计**：`index.html` head 里挂云版脚本 `https://cloud.umami.is/script.js`，website id 由 `.env` 的 `VITE_UMAMI_ID` 在构建期注入到 `data-website-id`（Vite 对 HTML 里的 `%VITE_*%` 做替换）。Umami 自动监听 History API，SPA 路由切换会自动记页面浏览，无需手动埋点。它与上面的后端埋点互补：Umami 看 UV/PV、来源、地域、停留，后端埋点看访问/播放/设备。
+**Umami 网站统计**：云版脚本 `https://cloud.umami.is/script.js` 由 `vite.config.ts` 的插件按环境注入到 `index.html`（占位注释 `<!-- UMAMI_SCRIPT -->`），website id 取自 `.env` 的 `VITE_UMAMI_ID`。**默认本地 dev 不加载脚本、生产 build 才加载**（dev 的 HTML 里没有该 script，彻底不上报），避免调试流量污染统计；`.env` 里设 `VITE_UMAMI_ENABLED=true` 可在 dev 强制开启、`=false` 可连生产也关闭。Umami 自动监听 History API，SPA 路由切换自动记页面浏览，无需手动埋点。它与后端埋点互补：Umami 看 UV/PV、来源、地域、停留，后端埋点看访问/播放/设备。
 
 **认证**：JWT。登录/注册成功后 access_token / refresh_token 存 `localStorage`（`src/api/token.ts`）；axios 请求拦截器自动带 `Bearer` 头，401 时用 refresh_token 静默续期——刷新期间其他 401 请求排队等待，拿到新 token 后各自重试一次（防循环）。
 

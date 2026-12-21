@@ -182,8 +182,9 @@ export function HomePage() {
     <div className="page-in pb-20">
       {!searchingNow &&
         (isLoading || !feed ? (
-          <div className="flex min-h-75 items-center justify-center">
-            <p className="py-12 text-center text-muted">{t('common.loading')}</p>
+          // banner 骨架：尺寸与真实 banner 对齐，加载完不跳动
+          <div className="-mt-16 lg:-mt-18" aria-hidden="true">
+            <div className="mx-auto aspect-3/1 w-full max-w-480 animate-pulse bg-surface-2 max-md:aspect-video max-sm:aspect-4/3" />
           </div>
         ) : (
           <HeroBanner items={feed.banners} />
@@ -208,7 +209,19 @@ export function HomePage() {
             )}
           </>
         ) : isLoading || !feed ? (
-          <p className="py-12 text-center text-muted">{t('common.loading')}</p>
+          // 楼层骨架：标题条 + 卡片网格轮廓，尺寸对齐真实楼层，避免加载完跳动
+          <div aria-hidden="true">
+            {[0, 1].map((row) => (
+              <section key={row} className="mb-11">
+                <div className="mb-5 mt-2 h-6 w-32 rounded bg-surface-2" />
+                <div className={gridClass}>
+                  {Array.from({ length: 8 }, (_, i) => (
+                    <div key={i} className="aspect-3/4 rounded-lg bg-surface-2" />
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
         ) : (
           <>
             {feed.sections.map((section, idx) => (
