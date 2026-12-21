@@ -2,16 +2,18 @@
  * 播放页（布局参考 flextv.cc）：左侧播放器 + 叠层上下集按钮，右侧标题/简介/选集
  * 选集规则：URL 指定了就播那集；否则有观看进度接着播，没进度从第 1 集开始
  */
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import {
   CaretDownIcon,
   CaretUpIcon,
   CrownIcon,
+  FilmSlateIcon,
   ListIcon,
   LockKeyIcon,
   SkipForwardIcon,
   StarIcon,
+  WarningCircleIcon,
   XIcon,
 } from '@phosphor-icons/react'
 import { HlsPlayer } from '@/components/player/HlsPlayer'
@@ -96,18 +98,55 @@ export function WatchPage() {
     detail?.description?.slice(0, 100),
   )
 
-  const centerBox = (msg: string) => (
-    <div className="mx-auto max-w-300 px-6 py-10">
-      <p className="py-12 text-center text-muted">{msg}</p>
+  // 加载骨架：与正常播放页同结构（左播放器 + 右信息栏），手机端右栏隐藏，避免加载完跳动
+  const loadingSkeleton = (
+    <div className="page-in mx-auto grid h-dvh max-w-480 grid-cols-[1fr_400px] overflow-hidden max-lg:grid-cols-1">
+      <div className="flex flex-col items-center justify-center gap-4 bg-black">
+        <span className="h-10 w-10 animate-spin rounded-full border-2 border-white/10 border-t-accent" />
+        <p className="text-sm text-muted">{t('common.loading')}</p>
+      </div>
+      <div className="hidden h-full flex-col gap-5 border-l border-line bg-bg p-5 lg:flex">
+        <div className="h-6 w-2/3 animate-pulse rounded bg-surface-2" />
+        <div className="h-4 w-1/3 animate-pulse rounded bg-surface-2" />
+        <div className="mt-2 space-y-2">
+          <div className="h-3 w-full animate-pulse rounded bg-surface-2" />
+          <div className="h-3 w-5/6 animate-pulse rounded bg-surface-2" />
+          <div className="h-3 w-3/4 animate-pulse rounded bg-surface-2" />
+        </div>
+        <div className="mt-4 grid grid-cols-6 gap-2">
+          {Array.from({ length: 12 }, (_, i) => (
+            <div key={i} className="aspect-square animate-pulse rounded bg-surface-2" />
+          ))}
+        </div>
+      </div>
     </div>
   )
 
-  if (isLoading || checkingMembership) return centerBox(t('common.loading'))
-  if (!detail) return centerBox(t('watch.notFound'))
+  // 页面级错误态：与付费解锁页同风格（图标 + 标题 + 说明 + 行动按钮）
+  const statusBox = (icon: ReactNode, title: string, hint: string) => (
+    <div className="page-in flex min-h-dvh items-center justify-center bg-bg px-6">
+      <div className="flex w-full max-w-sm flex-col items-center text-center">
+        <span className="flex h-16 w-16 items-center justify-center rounded-full bg-white/5 text-muted">
+          {icon}
+        </span>
+        <h1 className="mt-5 text-xl font-semibold text-ink">{title}</h1>
+        <p className="mt-2 text-sm text-muted">{hint}</p>
+        <button
+          onClick={handleBack}
+          className="mt-7 rounded-lg bg-accent px-6 py-2.5 text-sm font-semibold text-black transition-opacity hover:opacity-90"
+        >
+          {t('common.back')}
+        </button>
+      </div>
+    </div>
+  )
+
+  if (isLoading || checkingMembership) return loadingSkeleton
+  if (!detail) return statusBox(<FilmSlateIcon size={32} aria-hidden="true" />, t('watch.notFound'), t('watch.notFoundHint'))
 
   const episode = episodes.find((e) => e.episodeNumber === targetEpisode)
-  if (!episode) return centerBox(t('watch.episodeNotFound'))
-  if (!episode.url) return centerBox(t('watch.noResource'))
+  if (!episode) return statusBox(<FilmSlateIcon size={32} aria-hidden="true" />, t('watch.episodeNotFound'), t('watch.episodeNotFoundHint'))
+  if (!episode.url) return statusBox(<WarningCircleIcon size={32} aria-hidden="true" />, t('watch.noResource'), t('watch.noResourceHint'))
 
   const currentIdx = episodes.findIndex((e) => e.episodeNumber === episode.episodeNumber)
   const prev = episodes[currentIdx - 1]

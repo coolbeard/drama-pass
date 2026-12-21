@@ -6,11 +6,13 @@
  * - timeupdate 节流回调进度给父组件存储
  * - 组件卸载时销毁实例、补报最后位置
  */
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { ArrowsClockwiseIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import ArtPlayer from 'artplayer'
 import Hls from 'hls.js'
 import { PROGRESS_REPORT_INTERVAL, RESUME_MIN_SECONDS } from '@/config'
 import i18n from '@/i18n'
+import { useI18n } from '@/i18n/useI18n'
 import type { WatchProgress } from '@/types'
 import { usePlayerStore } from '@/store/player'
 
@@ -47,9 +49,13 @@ export function HlsPlayer({
   episodeLabel,
   onEnded,
 }: HlsPlayerProps) {
+  const { t } = useI18n()
   const containerRef = useRef<HTMLDivElement>(null)
   const hlsRef = useRef<Hls | null>(null)
   const lastReportRef = useRef(0)
+  // 致命播放失败 + 重试计数：重试时作为 effect 依赖触发播放器整体重建
+  const [playFailed, setPlayFailed] = useState(false)
+  const [retryKey, setRetryKey] = useState(0)
   // 首次挂载不自动播（尊重浏览器策略/用户主动播放）；之后切集重建时自动续播
   const mountedRef = useRef(false)
   const onProgressRef = useRef(onProgress)
@@ -61,11 +67,12 @@ export function HlsPlayer({
   const rate = usePlayerStore((s) => s.rate)
   const volume = usePlayerStore((s) => s.volume)
 
-  // 只在切集/换地址时重建播放器
+  // 只在切集/换地址/重试时重建播放器
   useEffect(() => {
     if (!containerRef.current || !url) return
 
-    // 首次 effect 执行 = 首次挂载（不自动播）；切集导致依赖变化时 = 自动播
+    setPlayFailed(false)
+    // 首次 effect 执行 = 首次挂载（不自动播）；切集或重试导致依赖变化时 = 自动播
     const autoplay = mountedRef.current
     mountedRef.current = true
 
@@ -102,11 +109,17 @@ export function HlsPlayer({
         ) => {
           if (video.canPlayType('application/vnd.apple.mpegurl')) {
             video.src = playUrl
+            // Safari 原生 HLS：video 层报错即视为播放失败，显示重试覆盖层
+            video.addEventListener('error', () => setPlayFailed(true))
           } else if (Hls.isSupported()) {
             const hls = new Hls({
               enableWorker: true,
               lowLatencyMode: false,
               backBufferLength: 90,
+            })
+            // 只对致命错误弹失败页；hls.js 可自愈的网络抖动交给其内部恢复
+            hls.on(Hls.Events.ERROR, (_event, data) => {
+              if (data.fatal) setPlayFailed(true)
             })
             hls.loadSource(playUrl)
             hls.attachMedia(video)
@@ -180,16 +193,34 @@ export function HlsPlayer({
       art.destroy()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [episodeNumber, url])
+  }, [episodeNumber, url, retryKey])
 
   // ArtPlayer 内部层为绝对定位，容器必须有明确高度，否则高度塌陷为 0（有声音无画面）
   // .art-notice 默认 height:auto + 左对齐贴在左上角；覆盖为满高 + 双向居中，
   // 再下移 60px 让提示落在正中状态图标（暂停/加载，半径约 40px）下方，不与图标重叠
   return (
-    <div
-      ref={containerRef}
-      className="h-full w-full [&_.art-notice]:h-full! [&_.art-notice]:translate-y-15! [&_.art-notice]:items-center! [&_.art-notice]:justify-center! [&_.art-video-player]:touch-none!"
-    />
+    <div className="relative h-full w-full">
+      <div
+        ref={containerRef}
+        className="h-full w-full [&_.art-notice]:h-full! [&_.art-notice]:translate-y-15! [&_.art-notice]:items-center! [&_.art-notice]:justify-center! [&_.art-video-player]:touch-none!"
+      />
+      {playFailed && (
+        <div className="page-in absolute inset-0 z-100 flex flex-col items-center justify-center gap-3 bg-black/90 px-6 text-center backdrop-blur-sm">
+          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-white/10 text-muted">
+            <WarningCircleIcon size={28} aria-hidden="true" />
+          </span>
+          <h2 className="text-lg font-semibold text-ink">{t('watch.playFailed')}</h2>
+          <p className="max-w-xs text-sm text-muted">{t('watch.playFailedHint')}</p>
+          <button
+            onClick={() => setRetryKey((k) => k + 1)}
+            className="mt-2 inline-flex items-center gap-2 rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-black transition-opacity hover:opacity-90"
+          >
+            <ArrowsClockwiseIcon size={18} weight="bold" aria-hidden="true" />
+            {t('common.retry')}
+          </button>
+        </div>
+      )}
+    </div>
   )
 }
 

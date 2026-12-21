@@ -57,8 +57,13 @@ export const zh = {
   },
   watch: {
     notFound: '剧集不存在',
+    notFoundHint: '该剧集可能已下架或链接有误',
     episodeNotFound: '分集不存在',
+    episodeNotFoundHint: '该分集不存在，请返回重新选择',
     noResource: '该集暂无播放资源',
+    noResourceHint: '片源正在整理中，请稍后再试',
+    playFailed: '播放失败',
+    playFailedHint: '视频加载失败，请检查网络后重试',
     episodeLabel: '第 {{n}} 集',
     needSubscribe: '第 {{n}} 集需要订阅会员',
     subscribeHint: '订阅会员后可观看全部剧集。',

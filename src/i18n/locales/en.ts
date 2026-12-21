@@ -59,8 +59,13 @@ export const en: Resources = {
   },
   watch: {
     notFound: 'Drama not found',
+    notFoundHint: 'This drama may have been removed or the link is invalid',
     episodeNotFound: 'Episode not found',
+    episodeNotFoundHint: 'This episode does not exist. Please go back and choose another',
     noResource: 'This episode has no video source yet',
+    noResourceHint: 'The video source is being prepared. Please try again later',
+    playFailed: 'Playback failed',
+    playFailedHint: 'Failed to load the video. Check your connection and try again',
     episodeLabel: 'Episode {{n}}',
     needSubscribe: 'Episode {{n}} requires a subscription',
     subscribeHint: 'Subscribe to watch all episodes.',
