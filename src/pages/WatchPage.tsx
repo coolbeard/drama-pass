@@ -340,7 +340,10 @@ export function WatchPage() {
   )
 
   return (
-    <div className="page-in relative mx-auto grid h-dvh max-w-480 grid-cols-[1fr_400px] max-lg:grid-cols-1">
+    /* overflow-hidden：抽屉关闭时 translate-y-full 移到视口下方，仍会撑开页面可滚动区域，
+       导致首次进入能滑下去看到隐藏的选集面板；裁剪掉溢出，播放页保持满屏不可整体滚动。
+       右栏选集/抽屉内容各自的 overflow-y-auto 不受影响 */
+    <div className="page-in relative mx-auto grid h-dvh max-w-480 grid-cols-[1fr_400px] overflow-hidden max-lg:grid-cols-1">
       {/* 左：播放器占满整栏；PC 右侧上下集按钮，手机端右下抖音式操作栏 */}
       <div className="relative flex items-center justify-center bg-black">
         <div className="h-full w-full">
