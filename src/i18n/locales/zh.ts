@@ -109,6 +109,8 @@ export const zh = {
     popupBlocked: '请允许浏览器弹出新窗口后重试',
     openingPage: '正在打开支付页...',
     creatingOrder: '正在创建订单...',
+    payFailedTitle: '下单失败',
+    closeAndBack: '关闭并返回',
   },
   auth: {
     login: '登录',

@@ -31,6 +31,59 @@ const CURRENCY_SYMBOL: Record<string, string> = {
 const priceOf = (plan: MembershipPlan) =>
   `${CURRENCY_SYMBOL[plan.currency] ?? plan.currency + ' '}${plan.displayPrice}`
 
+/** 文本插入 document.write 的 HTML 前转义，避免后端 message 含标签时注入 */
+const escapeHtml = (s: string) =>
+  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
+
+/**
+ * 下单失败时把刚开的新标签页改写成错误卡片。
+ * 用户视线就在这个新页上，直接在这里显示原因，不必回主站找一闪而过的 toast。
+ * 新页是 window.open 开的同源空白页，可安全写入；关闭按钮靠 window.close() 关掉脚本打开的窗口。
+ */
+function writeOrderErrorPage(
+  win: Window,
+  title: string,
+  message: string,
+  closeLabel: string,
+  lang: string,
+): void {
+  const doc = win.document
+  doc.open()
+  doc.write(`<!doctype html>
+<html lang="${lang}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${escapeHtml(title)}</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{background:#141416;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;align-items:center;justify-content:center;padding:24px}
+  .card{width:100%;max-width:380px;text-align:center}
+  .icon{width:64px;height:64px;margin:0 auto 20px;border-radius:50%;background:rgba(255,45,111,.12);display:flex;align-items:center;justify-content:center}
+  h1{margin:0 0 12px;font-size:20px}
+  p{margin:0 0 28px;font-size:14px;line-height:1.6;color:#a0a0a8}
+  button{width:100%;border:0;border-radius:999px;padding:14px 20px;font-size:15px;font-weight:700;color:#fff;background:linear-gradient(90deg,#ff2d6f,#ff6b9d);cursor:pointer}
+  button:hover{opacity:.9}
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="icon">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#ff4d7d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"/><path d="M12 8v5"/><path d="M12 16.5h.01"/>
+      </svg>
+    </div>
+    <h1>${escapeHtml(title)}</h1>
+    <p>${escapeHtml(message)}</p>
+    <button type="button" onclick="window.close()">${escapeHtml(closeLabel)}</button>
+  </div>
+</body>
+</html>`)
+  doc.close()
+  win.focus()
+}
+
 /** 付款按钮：手机放底部固定栏、PC 跟在套餐下方 */
 function PayButton({
   label,
@@ -147,8 +200,11 @@ export function SubscribePanel() {
       win.location.assign(payUrl)
       win.focus()
     } catch (err) {
-      win.close()
-      showToast(orderErrorText(err))
+      // 失败时不要关掉新页——用户视线在这里，直接改写成错误卡片；
+      // 主站 toast 保留做双保险（新页没打开或用户切回时仍能看到）。
+      const reason = orderErrorText(err)
+      writeOrderErrorPage(win, t('subscribe.payFailedTitle'), reason, t('subscribe.closeAndBack'), language)
+      showToast(reason)
     }
   }
 

@@ -111,6 +111,8 @@ export const en: Resources = {
     popupBlocked: 'Please allow pop-ups in your browser and try again',
     openingPage: 'Opening payment page...',
     creatingOrder: 'Creating your order...',
+    payFailedTitle: 'Checkout failed',
+    closeAndBack: 'Close and return',
   },
   auth: {
     login: 'Log in',

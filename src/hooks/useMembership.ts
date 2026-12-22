@@ -45,6 +45,10 @@ const ORDER_ERROR_KEY: Record<string, string> = {
   PLAN_NOT_FOUND: 'errors.PLAN_NOT_FOUND',
   PLAN_NOT_PAYABLE: 'errors.PLAN_NOT_PAYABLE',
   RATE_LIMITED: 'errors.RATE_LIMITED_FAST',
+  // 后端实际返回 NOT_CONFIGURED（暂无可用支付方式）；PAYMENT_NOT_CONFIGURED 是早期契约里的名字。
+  // 两个都留，避免后端改名后漏映射；未命中时 orderErrorText 会透传后端 message（可能是中文），
+  // 所以这里必须命中 i18n 才能保证英文界面不漏中文。
+  NOT_CONFIGURED: 'errors.PAYMENT_NOT_CONFIGURED',
   PAYMENT_NOT_CONFIGURED: 'errors.PAYMENT_NOT_CONFIGURED',
   PAYMENT_PROVIDER_ERROR: 'errors.PAYMENT_PROVIDER_ERROR',
   UNAUTHORIZED: 'errors.UNAUTHORIZED',
