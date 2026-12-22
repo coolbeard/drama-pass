@@ -68,7 +68,7 @@ function FloorRow({ title, items }: { title: string; items: VideoItem[] }) {
             通栏行不再吞掉垂直滚轮（原生丝滑滚动），横向移动只靠翻页按钮（scrollLeft 对 hidden 仍可编程） */}
         <div
           ref={scrollRef}
-          className="scrollbar-hide overscroll-x-contain -mb-16 -mt-10 flex snap-x snap-mandatory gap-2 overflow-x-auto pb-16 pl-2 pt-10 scroll-smooth scroll-pl-2 sm:gap-4 sm:pl-4 sm:scroll-pl-4 can-hover:snap-none can-hover:overflow-x-hidden"
+          className="scrollbar-hide overscroll-x-contain -mb-16 -mt-10 flex snap-x snap-mandatory gap-2 overflow-x-auto px-2 pb-16 pt-10 scroll-smooth scroll-pl-2 sm:gap-4 sm:px-4 sm:scroll-pl-4 can-hover:snap-none can-hover:overflow-x-hidden"
         >
           {items.map((video) => (
             <div

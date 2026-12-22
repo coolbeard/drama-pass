@@ -206,30 +206,36 @@ function UserCard({ showHint }: { showHint: (msg: string) => void }) {
 function MenuList() {
   const { t } = useI18n()
   return (
-    <nav className="flex flex-col gap-0.5 rounded-2xl border border-line bg-surface p-1.5 lg:gap-1 lg:p-2.5">
-      {DASHBOARD_MENU.map((m) => (
-        <NavLink
-          key={m.key}
-          to={`/dashboard/${m.key}`}
-          className={({ isActive }) =>
-            `flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-left font-medium transition-colors lg:gap-3.5 lg:rounded-xl lg:px-5 lg:py-3.5 ${
-              isActive ? 'bg-accent/10 text-accent' : 'hover:bg-white/5'
-            }`
-          }
-        >
-          {({ isActive }) => (
-            <>
-              <span className={isActive ? 'text-accent' : 'text-muted'}>{m.icon}</span>
-              <span className="min-w-0 flex-1">
-                {t(m.label)}
-                {m.desc && <span className="block text-xs font-normal text-muted">{t(m.desc)}</span>}
-              </span>
-              <CaretRightIcon size={18} className="text-muted" aria-hidden="true" />
-            </>
-          )}
-        </NavLink>
-      ))}
-    </nav>
+    <>
+      <nav className="flex flex-col gap-0.5 rounded-2xl border border-line bg-surface p-1.5 lg:gap-1 lg:p-2.5">
+        {DASHBOARD_MENU.map((m) => (
+          <NavLink
+            key={m.key}
+            to={`/dashboard/${m.key}`}
+            className={({ isActive }) =>
+              `flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-left font-medium transition-colors lg:gap-3.5 lg:rounded-xl lg:px-5 lg:py-3.5 ${
+                isActive ? 'bg-accent/10 text-accent' : 'hover:bg-white/5'
+              }`
+            }
+          >
+            {({ isActive }) => (
+              <>
+                <span className={isActive ? 'text-accent' : 'text-muted'}>{m.icon}</span>
+                <span className="min-w-0 flex-1">
+                  {t(m.label)}
+                  {m.desc && <span className="block text-xs font-normal text-muted">{t(m.desc)}</span>}
+                </span>
+                <CaretRightIcon size={18} className="text-muted" aria-hidden="true" />
+              </>
+            )}
+          </NavLink>
+        ))}
+      </nav>
+      {/* 部署版本号：编译期注入，放在菜单卡片外、淡淡一行，不占菜单空间 */}
+      <div className="text-center text-xs text-muted/40 lg:mt-2 lg:px-1">
+        v{__APP_VERSION__}
+      </div>
+    </>
   )
 }
 
