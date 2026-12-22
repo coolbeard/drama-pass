@@ -154,6 +154,12 @@ export interface AdItem {
   weight: number
 }
 
+/** 广告像素配置（config.adPixels[]）：出现哪个平台就加载哪个的基础代码 */
+export interface AdPixel {
+  platform: 'meta' | 'tiktok'
+  pixelId: string
+}
+
 /** 首页楼层（GET /api/video/home）：manual=人工挑选，category=该分类最新 10 条 */
 export interface HomeSection {
   title: string

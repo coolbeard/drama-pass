@@ -4,6 +4,7 @@
 import { httpClient } from './client'
 import type {
   AdItem,
+  AdPixel,
   Category,
   HomeFeed,
   HomeSection,
@@ -27,6 +28,8 @@ export const dramaApi = {
   getConfig(): Promise<{
     categories: Category[]
     ads?: Record<string, AdItem[]>
+    /** 广告像素：后台配置，出现哪个平台才加载对应基础代码 */
+    adPixels?: AdPixel[]
     [key: string]: unknown
   }> {
     return httpClient.get('/config')

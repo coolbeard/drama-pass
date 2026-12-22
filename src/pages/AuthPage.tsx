@@ -17,6 +17,7 @@ import {
 import { useAuth } from '@/hooks/useAuth'
 import { ApiRequestError } from '@/api/client'
 import { tokenStore } from '@/api/token'
+import { trackEvent } from '@/api/pixels'
 import i18n from '@/i18n'
 import { useI18n } from '@/i18n/useI18n'
 
@@ -76,7 +77,11 @@ export function AuthPage({ mode: initialMode }: { mode: Mode }) {
 
     try {
       if (mode === 'login') await login({ email: mail, password })
-      else await register({ email: mail, password })
+      else {
+        await register({ email: mail, password })
+        // 注册成功：CompleteRegistration，不传 content_ids
+        trackEvent('CompleteRegistration')
+      }
       navigate(from, { replace: true })
     } catch (err) {
       setFailure(messageOf(err, mode === 'login' ? t('auth.loginFail') : t('auth.registerFail')))

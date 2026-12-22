@@ -12,6 +12,7 @@ import { useAuthStore } from '@/store/auth'
 import { useI18n, type Language } from '@/i18n/useI18n'
 import { authEntryPath } from '@/api/token'
 import { orderRefStore } from '@/api/membership'
+import { trackEvent } from '@/api/pixels'
 import {
   useCreateOrder,
   useMe,
@@ -110,6 +111,14 @@ export function SubscribePanel() {
       return
     }
     if (!plan || createOrder.isPending) return
+
+    // 发起结账：InitiateCheckout。金额直接用后端的展示价数字串，不在前端换算币种。
+    trackEvent('InitiateCheckout', {
+      contentIds: [plan.id],
+      contentType: 'product',
+      value: Number(plan.displayPrice),
+      currency: plan.currency,
+    })
 
     // 必须在点击同步栈里开窗，await 之后再开会被浏览器当弹窗拦截
     // 普通新标签页（不指定尺寸）：PC/手机统一，主站订阅页始终保留，支付标签页回跳失败关掉即可

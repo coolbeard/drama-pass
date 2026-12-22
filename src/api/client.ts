@@ -6,6 +6,7 @@ import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios'
 import { config } from '@/config'
 import { tokenStore } from '@/api/token'
 import { trackingHeaders } from '@/api/tracking'
+import { attributionHeaders } from '@/api/attribution'
 import i18n from '@/i18n'
 import type { ApiError, ApiResponse, RefreshResult } from '@/types'
 
@@ -35,6 +36,15 @@ httpClient.interceptors.request.use((requestConfig) => {
   // 统计头：后端据此记录访问/播放，前端不调上报接口。
   // /auth/refresh 走裸 axios（见 refreshTokens）不经过此拦截器，故不带统计头。
   Object.entries(trackingHeaders()).forEach(([key, value]) => requestConfig.headers.set(key, value))
+
+  // 归因头：给后端下单/注册时落库，用于 CAPI 回传。
+  // 只给写操作和登录态请求带——公共 GET（如 /api/config、列表）带自定义头会绕过边缘缓存，
+  // 把本来能命中缓存的公共接口全部打回源站。有值才带，空值不传。
+  const method = (requestConfig.method ?? 'get').toUpperCase()
+  const isWrite = method !== 'GET' && method !== 'HEAD'
+  if (isWrite || token) {
+    Object.entries(attributionHeaders()).forEach(([key, value]) => requestConfig.headers.set(key, value))
+  }
   return requestConfig
 })
 

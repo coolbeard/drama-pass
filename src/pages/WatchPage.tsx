@@ -2,8 +2,9 @@
  * 播放页（布局参考 flextv.cc）：左侧播放器 + 叠层上下集按钮，右侧标题/简介/选集
  * 选集规则：URL 指定了就播那集；否则有观看进度接着播，没进度从第 1 集开始
  */
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { trackEvent } from '@/api/pixels'
 import {
   CaretDownIcon,
   CaretUpIcon,
@@ -91,6 +92,18 @@ export function WatchPage() {
 
   // 换剧时收起简介
   useEffect(() => setDescExpanded(false), [videoId])
+
+  // 打开短剧详情：ViewContent。同一剧只上报一次（切集/StrictMode 双跑不重复）
+  const trackedDramaId = useRef<number | null>(null)
+  useEffect(() => {
+    if (!detail || trackedDramaId.current === detail.id) return
+    trackedDramaId.current = detail.id
+    trackEvent('ViewContent', {
+      contentIds: [detail.id],
+      contentType: 'product',
+      contentName: detail.title,
+    })
+  }, [detail])
 
   // 浏览器标签显示当前剧名与集数，description 取剧情简介；离开播放页自动恢复默认
   useDocumentMeta(
