@@ -121,6 +121,19 @@
 .art-video-player:not(.art-control-show):not(.art-hover) .art-topbar-inner {
   opacity: 0;
 }
+/* 播放失败时保持顶栏与底栏可见，并隐藏 ArtPlayer 自带的提示/遮罩，避免与中间失败卡片重叠 */
+.art-failed .art-video-player:not(.art-control-show):not(.art-hover) .art-topbar-inner,
+.art-failed .art-video-player .art-bottom {
+  opacity: 1;
+}
+.art-failed .art-video-player .art-bottom .art-controls,
+.art-failed .art-video-player .art-bottom .art-progress {
+  transform: translateY(0);
+}
+.art-failed .art-video-player .art-notice,
+.art-failed .art-video-player .art-mask {
+  display: none;
+}
 /* PC 端返回按钮加圆形底（手机端顶部已有渐变，保持纯图标） */
 @media (min-width: 1024px) {
   .art-video-player .art-topbar-back {

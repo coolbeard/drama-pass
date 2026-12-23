@@ -199,25 +199,28 @@ export function HlsPlayer({
   // .art-notice 默认 height:auto + 左对齐贴在左上角；覆盖为满高 + 双向居中，
   // 再下移 60px 让提示落在正中状态图标（暂停/加载，半径约 40px）下方，不与图标重叠
   return (
-    <div className="relative h-full w-full">
+    <div className={`relative h-full w-full ${playFailed ? 'art-failed' : ''}`}>
       <div
         ref={containerRef}
         className="h-full w-full [&_.art-notice]:h-full! [&_.art-notice]:translate-y-15! [&_.art-notice]:items-center! [&_.art-notice]:justify-center! [&_.art-video-player]:touch-none!"
       />
       {playFailed && (
-        <div className="page-in absolute inset-0 z-100 flex flex-col items-center justify-center gap-3 bg-black/90 px-6 text-center backdrop-blur-sm">
-          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-white/10 text-muted">
-            <WarningCircleIcon size={28} aria-hidden="true" />
-          </span>
-          <h2 className="text-lg font-semibold text-ink">{t('watch.playFailed')}</h2>
-          <p className="max-w-xs text-sm text-muted">{t('watch.playFailedHint')}</p>
-          <button
-            onClick={() => setRetryKey((k) => k + 1)}
-            className="mt-2 inline-flex items-center gap-2 rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-black transition-opacity hover:opacity-90"
-          >
-            <ArrowsClockwiseIcon size={18} weight="bold" aria-hidden="true" />
-            {t('common.retry')}
-          </button>
+        /* 只在中间提示失败：顶栏返回、底部控制条仍可见可点，不整屏盖死播放器 */
+        <div className="pointer-events-none absolute inset-0 z-100 flex items-center justify-center px-6">
+          <div className="page-in pointer-events-auto flex w-full max-w-xs flex-col items-center gap-3 rounded-2xl bg-black/80 px-6 py-6 text-center backdrop-blur-sm">
+            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-white/10 text-muted">
+              <WarningCircleIcon size={28} aria-hidden="true" />
+            </span>
+            <h2 className="text-lg font-semibold text-ink">{t('watch.playFailed')}</h2>
+            <p className="text-sm text-muted">{t('watch.playFailedHint')}</p>
+            <button
+              onClick={() => setRetryKey((k) => k + 1)}
+              className="mt-2 inline-flex items-center gap-2 rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-black transition-opacity hover:opacity-90"
+            >
+              <ArrowsClockwiseIcon size={18} weight="bold" aria-hidden="true" />
+              {t('common.retry')}
+            </button>
+          </div>
         </div>
       )}
     </div>
